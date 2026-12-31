@@ -1,0 +1,621 @@
+<!DOCTYPE html>
+
+<html lang="he" dir="rtl">
+
+<head>
+
+<meta charset="UTF-8">
+
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+
+<meta name="theme-color" content="#101318">
+
+<meta name="apple-mobile-web-app-capable" content="yes">
+
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+
+<meta name="apple-mobile-web-app-title" content="ATHLETE 2027">
+
+<title>ATHLETE 2027</title>
+
+<style>
+
+:root {
+
+  --bg:#101318;
+
+  --panel:#191e26;
+
+  --panel2:#222a34;
+
+  --text:#f4f6fa;
+
+  --muted:#929ba8;
+
+  --green:#b7ed69;
+
+  --line:#303946;
+
+}
+
+* {box-sizing:border-box}
+
+body {
+
+  margin:0;background:var(--bg);color:var(--text);
+
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+
+  padding:env(safe-area-inset-top) 18px 100px;
+
+}
+
+header {
+
+  display:flex;justify-content:space-between;align-items:center;
+
+  padding:22px 0 28px;
+
+}
+
+.logo {font-size:23px;font-weight:900;letter-spacing:1.5px}
+
+.logo span {color:var(--green)}
+
+.sub {font-size:12px;color:var(--muted);margin-top:5px}
+
+.avatar {
+
+  width:43px;height:43px;border-radius:50%;
+
+  background:var(--green);color:#101318;
+
+  display:grid;place-items:center;font-weight:900;font-size:20px;
+
+}
+
+h1 {font-size:27px;margin:8px 0}
+
+h2 {font-size:18px;margin:0 0 16px}
+
+p {color:var(--muted)}
+
+.card {
+
+  background:var(--panel);border:1px solid var(--line);
+
+  border-radius:18px;padding:19px;margin-bottom:15px;
+
+}
+
+.hero {
+
+  background:linear-gradient(135deg,#263b29,#19251e);
+
+  border-color:#405a3b;padding:24px;
+
+}
+
+.hero small {color:#c3d8b5}
+
+.hero strong {display:block;font-size:36px;margin:12px 0 4px}
+
+.stats {display:grid;grid-template-columns:1fr 1fr;gap:12px}
+
+.stat strong {font-size:27px;display:block;margin:8px 0}
+
+.stat small,.muted {color:var(--muted)}
+
+.green {color:var(--green)}
+
+button {
+
+  border:0;border-radius:12px;padding:14px 17px;
+
+  background:var(--green);color:#11180d;
+
+  font-weight:800;font-size:15px;cursor:pointer;
+
+}
+
+button.secondary {
+
+  background:var(--panel2);color:var(--text);
+
+  border:1px solid var(--line);
+
+}
+
+button:active {opacity:.75}
+
+.full {width:100%}
+
+.section {margin:28px 0 15px}
+
+.row {display:flex;justify-content:space-between;align-items:center;gap:10px}
+
+.workout {
+
+  display:flex;align-items:center;gap:13px;
+
+  padding:13px 0;border-bottom:1px solid var(--line);
+
+}
+
+.workout:last-child {border:0}
+
+.symbol {
+
+  width:42px;height:42px;border-radius:12px;
+
+  display:grid;place-items:center;background:var(--panel2);font-size:20px;
+
+}
+
+.workout b {display:block;font-size:14px}
+
+.workout small {color:var(--muted);display:block;margin-top:5px}
+
+input,select,textarea {
+
+  width:100%;padding:14px;margin:7px 0 15px;
+
+  border:1px solid var(--line);border-radius:12px;
+
+  background:var(--panel2);color:var(--text);
+
+  font-size:16px;outline:none;
+
+}
+
+label {font-size:13px;color:var(--muted)}
+
+textarea {min-height:75px;resize:vertical}
+
+nav {
+
+  position:fixed;bottom:0;left:0;right:0;
+
+  background:#151a21f5;border-top:1px solid var(--line);
+
+  display:flex;justify-content:space-around;
+
+  padding:12px 5px calc(12px + env(safe-area-inset-bottom));
+
+  z-index:5;
+
+}
+
+nav button {
+
+  background:transparent;color:var(--muted);
+
+  padding:8px 13px;font-size:12px;
+
+}
+
+nav button.active {color:var(--green)}
+
+.page {display:none}
+
+.page.active {display:block}
+
+.empty {text-align:center;padding:22px;color:var(--muted)}
+
+.badge {
+
+  background:#29352a;color:var(--green);
+
+  border-radius:20px;padding:6px 10px;font-size:12px;
+
+}
+
+.progress {height:8px;background:var(--panel2);border-radius:8px;overflow:hidden;margin-top:12px}
+
+.progress span {display:block;height:100%;background:var(--green);width:0}
+
+</style>
+
+</head>
+
+<body>
+
+<header>
+
+  <div>
+
+    <div class="logo">ATHLETE <span>2027</span></div>
+
+    <div class="sub">BUILD YOURSELF. EVERY DAY.</div>
+
+  </div>
+
+  <div class="avatar">A</div>
+
+</header>
+
+<main>
+
+<section id="home" class="page active">
+
+  <div class="row">
+
+    <div>
+
+      <div class="sub">ברוך הבא לאתגר שלך</div>
+
+      <h1>היום מתחילים. 💪</h1>
+
+    </div>
+
+    <span class="badge" id="today"></span>
+
+  </div>
+
+  <div class="card hero">
+
+    <small>המסע שלך ל־2027</small>
+
+    <strong id="total">0</strong>
+
+    <small>אימונים שהושלמו</small>
+
+    <div class="progress"><span id="progress"></span></div>
+
+  </div>
+
+  <div class="stats">
+
+    <div class="card stat">
+
+      <span>🏃</span>
+
+      <strong id="distance">0</strong>
+
+      <small>ק"מ שנצברו</small>
+
+    </div>
+
+    <div class="card stat">
+
+      <span>🔥</span>
+
+      <strong id="streak">0</strong>
+
+      <small>ימי אימון רצופים</small>
+
+    </div>
+
+  </div>
+
+  <div class="section row">
+
+    <h2>האימון הבא שלך</h2>
+
+    <span class="green">השבוע</span>
+
+  </div>
+
+  <div class="card">
+
+    <div class="workout">
+
+      <div class="symbol">🏃</div>
+
+      <div>
+
+        <b>ריצת נפח</b>
+
+        <small>ריצה בקצב נוח · לפי התוכנית שלך</small>
+
+      </div>
+
+    </div>
+
+    <button class="full" onclick="showPage('log')">+ תיעוד אימון</button>
+
+  </div>
+
+  <div class="section"><h2>החיבור שלך</h2></div>
+
+  <div class="card row">
+
+    <div>
+
+      <b>⌚ Garmin</b>
+
+      <div class="sub">סנכרון נתוני האימונים שלך</div>
+
+    </div>
+
+    <span class="badge">בפיתוח</span>
+
+  </div>
+
+</section>
+
+<section id="log" class="page">
+
+  <h1>תיעוד אימון</h1>
+
+  <p>כל אימון מקרב אותך למטרה.</p>
+
+  <div class="card">
+
+    <form id="workoutForm">
+
+      <label>סוג האימון</label>
+
+      <select id="type">
+
+        <option>ריצה</option>
+
+        <option>אימון כוח</option>
+
+        <option>מתח ומקבילים</option>
+
+        <option>גמישות ומוביליטי</option>
+
+        <option>שחייה</option>
+
+        <option>אופניים</option>
+
+        <option>אחר</option>
+
+      </select>
+
+      <label>תאריך</label>
+
+      <input id="date" type="date" required>
+
+      <label>מרחק בק"מ (אם רלוונטי)</label>
+
+      <input id="km" type="number" min="0" step="0.01" placeholder="לדוגמה: 5">
+
+      <label>משך האימון בדקות</label>
+
+      <input id="duration" type="number" min="0" placeholder="לדוגמה: 35">
+
+      <label>הערות</label>
+
+      <textarea id="notes" placeholder="איך הרגשת? מה עשית?"></textarea>
+
+      <button class="full" type="submit">שמור אימון ✓</button>
+
+    </form>
+
+  </div>
+
+</section>
+
+<section id="history" class="page">
+
+  <h1>ההתקדמות שלי</h1>
+
+  <p>כל העבודה שלך במקום אחד.</p>
+
+  <div class="stats">
+
+    <div class="card stat">
+
+      <strong id="historyTotal">0</strong><small>אימונים</small>
+
+    </div>
+
+    <div class="card stat">
+
+      <strong id="historyKm">0</strong><small>ק"מ</small>
+
+    </div>
+
+  </div>
+
+  <div class="section"><h2>היסטוריית אימונים</h2></div>
+
+  <div class="card" id="historyList">
+
+    <div class="empty">עדיין אין אימונים. קדימה לעבודה!</div>
+
+  </div>
+
+  <button class="secondary full" onclick="exportData()">ייצוא הנתונים שלי ↓</button>
+
+</section>
+
+</main>
+
+<nav>
+
+  <button class="active" data-page="home" onclick="showPage('home')">⌂<br>בית</button>
+
+  <button data-page="log" onclick="showPage('log')">＋<br>אימון</button>
+
+  <button data-page="history" onclick="showPage('history')">▥<br>התקדמות</button>
+
+</nav>
+
+<script>
+
+const KEY = "athlete2027_workouts";
+
+let workouts = JSON.parse(localStorage.getItem(KEY) || "[]");
+
+const $ = id => document.getElementById(id);
+
+const today = new Date();
+
+$("today").textContent = today.toLocaleDateString("he-IL",{day:"numeric",month:"short"});
+
+$("date").value = today.toISOString().slice(0,10);
+
+function showPage(page) {
+
+  document.querySelectorAll(".page").forEach(p => p.classList.remove("active"));
+
+  document.querySelectorAll("nav button").forEach(b => b.classList.remove("active"));
+
+  $(page).classList.add("active");
+
+  document.querySelector(`[data-page="${page}"]`).classList.add("active");
+
+  render();
+
+}
+
+function save() {
+
+  localStorage.setItem(KEY,JSON.stringify(workouts));
+
+  render();
+
+}
+
+function render() {
+
+  const km = workouts.reduce((sum,w)=>sum+(Number(w.km)||0),0);
+
+  $("total").textContent = workouts.length;
+
+  $("distance").textContent = km.toFixed(1);
+
+  $("historyTotal").textContent = workouts.length;
+
+  $("historyKm").textContent = km.toFixed(1);
+
+  $("progress").style.width = Math.min(workouts.length/100*100,100)+"%";
+
+  const days = [...new Set(workouts.map(w=>w.date))].sort().reverse();
+
+  let streak = 0;
+
+  if(days.length) {
+
+    let d = new Date();
+
+    d.setHours(0,0,0,0);
+
+    const last = new Date(days[0]+"T00:00:00");
+
+    const diff = Math.round((d-last)/86400000);
+
+    if(diff <= 1) {
+
+      let expected = new Date(last);
+
+      for(const day of days) {
+
+        if(day === expected.toISOString().slice(0,10)) {
+
+          streak++;
+
+          expected.setDate(expected.getDate()-1);
+
+        } else break;
+
+      }
+
+    }
+
+  }
+
+  $("streak").textContent = streak;
+
+  $("historyList").innerHTML = workouts.length
+
+    ? [...workouts].reverse().map(w=>`
+
+      <div class="workout">
+
+        <div class="symbol">${w.type==="ריצה"?"🏃":"💪"}</div>
+
+        <div style="flex:1">
+
+          <b>${escapeHTML(w.type)}</b>
+
+          <small>${w.date} · ${w.km||0} ק"מ · ${w.duration||0} דקות</small>
+
+          ${w.notes?`<small>${escapeHTML(w.notes)}</small>`:""}
+
+        </div>
+
+        <button class="secondary" onclick="deleteWorkout('${w.id}')">✕</button>
+
+      </div>`).join("")
+
+    : '<div class="empty">עדיין אין אימונים. קדימה לעבודה!</div>';
+
+}
+
+function escapeHTML(value) {
+
+  return String(value).replace(/[&<>"']/g,c=>({
+
+    "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
+
+  })[c]);
+
+}
+
+$("workoutForm").addEventListener("submit",e=>{
+
+  e.preventDefault();
+
+  workouts.push({
+
+    id:Date.now().toString(),
+
+    type:$("type").value,
+
+    date:$("date").value,
+
+    km:$("km").value,
+
+    duration:$("duration").value,
+
+    notes:$("notes").value
+
+  });
+
+  save();
+
+  $("workoutForm").reset();
+
+  $("date").value = today.toISOString().slice(0,10);
+
+  showPage("history");
+
+});
+
+function deleteWorkout(id) {
+
+  workouts = workouts.filter(w=>w.id!==id);
+
+  save();
+
+}
+
+function exportData() {
+
+  const blob = new Blob([JSON.stringify(workouts,null,2)],{type:"application/json"});
+
+  const url = URL.createObjectURL(blob);
+
+  const a = document.createElement("a");
+
+  a.href=url;
+
+  a.download="athlete-2027-workouts.json";
+
+  a.click();
+
+  URL.revokeObjectURL(url);
+
+}
+
+render();
+
+</script>
+
+</body>
+
+</html>
