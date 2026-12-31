@@ -207,6 +207,14 @@ nav button.active {color:var(--green)}
 .progress span {display:block;height:100%;background:var(--green);width:0}
 
 
+
+.week-plan {display:grid;gap:10px}
+.plan-day {background:var(--panel);border:1px solid var(--line);border-radius:15px;padding:14px 15px}
+.plan-head {display:flex;justify-content:space-between;align-items:center;gap:12px}
+.plan-day b {font-size:14px}
+.plan-day small {display:block;color:var(--muted);margin-top:5px;line-height:1.5}
+.plan-tag {font-size:11px;color:var(--green);background:var(--panel2);padding:5px 9px;border-radius:20px;white-space:nowrap}
+.plan-details {margin-top:10px;padding-top:9px;border-top:1px solid var(--line);font-size:12px;color:var(--muted);line-height:1.7}
 </style>
 
 </head>
@@ -279,6 +287,43 @@ nav button.active {color:var(--green)}
 
     </div>
 
+  </div>
+
+  <div class="section row">
+    <h2>תוכנית האימונים השבועית</h2>
+    <span class="green">20–40 דקות ביום</span>
+  </div>
+
+  <div class="week-plan">
+    <div class="plan-day">
+      <div class="plan-head"><b>ראשון · ריצה קלה</b><span class="plan-tag">25–30 דק׳</span></div>
+      <small>ריצה בקצב נוח, רק אם אין כאב בכף הרגל או בקרסול.</small>
+    </div>
+    <div class="plan-day">
+      <div class="plan-head"><b>שני · כוח A</b><span class="plan-tag">פלג גוף עליון</span></div>
+      <div class="plan-details">מתח 3×6–10 · לחיצת חזה 3×8–10 · חתירה בכבל 3×10 · לחיצת כתפיים 2×10 · פלאנק 3×40 שניות</div>
+    </div>
+    <div class="plan-day">
+      <div class="plan-head"><b>שלישי · אינטרוולים</b><span class="plan-tag">25–30 דק׳</span></div>
+      <small>אופניים או אליפטיקל.</small>
+      <div class="plan-details">5 דקות חימום · 6 סבבים: דקה חזקה + 2 דקות קלות · 5 דקות שחרור</div>
+    </div>
+    <div class="plan-day">
+      <div class="plan-head"><b>רביעי · מוביליטי ויציבות</b><span class="plan-tag">20–30 דק׳</span></div>
+      <small>עבודה על תנועה, יציבות ושליטה בגוף.</small>
+    </div>
+    <div class="plan-day">
+      <div class="plan-head"><b>חמישי · כוח B</b><span class="plan-tag">פלג גוף תחתון</span></div>
+      <div class="plan-details">סקוואט 3×8 · דדליפט רומני 3×10 · עליות למדרגה נמוכה 2×10 לכל רגל · כפיפת ברכיים במכונה 2×12 · Dead Bug 3×10</div>
+    </div>
+    <div class="plan-day">
+      <div class="plan-head"><b>שישי · ריצה קלה</b><span class="plan-tag">20–30 דק׳</span></div>
+      <small>ריצה בקצב נוח, רק אם אין כאב בכף הרגל או בקרסול.</small>
+    </div>
+    <div class="plan-day">
+      <div class="plan-head"><b>שבת · התאוששות</b><span class="plan-tag">לפי התחושה</span></div>
+      <small>הליכת התאוששות, שחייה קלה או מנוחה.</small>
+    </div>
   </div>
 
   <div class="section row">
