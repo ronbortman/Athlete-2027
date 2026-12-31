@@ -376,6 +376,15 @@ nav button.active {color:var(--green)}
 
   </div>
 
+  
+  <div class="section"><h2>החשבון שלי</h2></div>
+  <div class="card" id="accountCard">
+    <div class="row"><div><b id="accountTitle">התחבר ל־ATHLETE 2027</b><div class="sub" id="accountStatus">התחבר עם חשבון Google שלך</div></div><span class="badge">Google</span></div>
+    <button class="full" id="googleLogin" style="margin-top:15px" onclick="signInWithGoogle()">המשך עם Google</button>
+    <button class="secondary full" id="googleLogout" style="display:none;margin-top:10px" onclick="signOutAccount()">התנתקות</button>
+    <p class="muted" style="font-size:11px;line-height:1.5;margin-bottom:0">התחברות Google תפתח חשבון אישי. סנכרון האימונים בין מכשירים וחברים יתווסף בשלב הבא.</p>
+  </div>
+
   <div class="section"><h2>החיבור שלך</h2></div>
 
   <div class="card row">
@@ -517,6 +526,46 @@ nav button.active {color:var(--green)}
 <script>
 
 const KEY = "athlete2027_workouts";
+
+const AUTH_BASE = "https://ep-flat-forest-bg4my4p0.neonauth.c-9.eu-central-1.aws.neon.tech/athlete2027/auth";
+let signedInUser = null;
+async function refreshAuth(){
+  try {
+    const r = await fetch(AUTH_BASE + "/get-session", {credentials:"include"});
+    const data = r.ok ? await r.json() : null;
+    signedInUser = data && data.user ? data.user : null;
+    $("accountTitle").textContent = signedInUser ? ("שלום, " + (signedInUser.name || signedInUser.email)) : "התחבר ל־ATHLETE 2027";
+    $("accountStatus").textContent = signedInUser ? (signedInUser.email || "מחובר") : "התחבר עם חשבון Google שלך";
+    $("googleLogin").style.display = signedInUser ? "none" : "block";
+    $("googleLogout").style.display = signedInUser ? "block" : "none";
+  } catch(e) {
+    $("accountStatus").textContent = "לא הצלחנו לבדוק את מצב ההתחברות. נסה לרענן.";
+  }
+}
+async function signInWithGoogle(){
+  const button = $("googleLogin");
+  button.disabled = true; button.textContent = "מתחבר...";
+  try {
+    const response = await fetch(AUTH_BASE + "/sign-in/social", {
+      method:"POST", credentials:"include",
+      headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({provider:"google", callbackURL:window.location.origin + window.location.pathname})
+    });
+    const result = await response.json();
+    if(!response.ok || !result.url) throw new Error(result.message || "Google sign-in failed");
+    window.location.href = result.url;
+  } catch(e) {
+    alert("לא הצלחנו להתחבר ל־Google כרגע. נסה שוב בעוד רגע.");
+    button.disabled = false; button.textContent = "המשך עם Google";
+  }
+}
+async function signOutAccount(){
+  try {
+    await fetch(AUTH_BASE + "/sign-out", {method:"POST",credentials:"include"});
+    await refreshAuth();
+  } catch(e) { alert("לא הצלחנו להתנתק. נסה שוב."); }
+}
+
 
 let workouts = JSON.parse(localStorage.getItem(KEY) || "[]");
 
@@ -709,6 +758,7 @@ function exportData() {
 }
 
 render();
+refreshAuth();
 
 </script>
 
