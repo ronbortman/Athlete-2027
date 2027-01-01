@@ -528,14 +528,22 @@ nav button.active {color:var(--green)}
 const KEY = "athlete2027_workouts";
 
 const AUTH_BASE = "https://ep-flat-forest-bg4my4p0.neonauth.c-9.eu-central-1.aws.neon.tech/athlete2027/auth";
+const VERIFIER = "neon_auth_session_verifier";
 let signedInUser = null;
 async function refreshAuth(){
   try {
-    const r = await fetch(AUTH_BASE + "/get-session", {credentials:"include"});
+    // After Google sign-in, Neon returns here with a one-time verifier that must be sent back to open the session.
+    const page = new URL(window.location.href);
+    const verifier = page.searchParams.get(VERIFIER);
+    const r = await fetch(AUTH_BASE + "/get-session" + (verifier ? "?" + VERIFIER + "=" + encodeURIComponent(verifier) : ""), {credentials:"include"});
+    if(verifier && r.status < 500){
+      page.searchParams.delete(VERIFIER);
+      history.replaceState(history.state, "", page.href);
+    }
     const data = r.ok ? await r.json() : null;
     signedInUser = data && data.user ? data.user : null;
     $("accountTitle").textContent = signedInUser ? ("שלום, " + (signedInUser.name || signedInUser.email)) : "התחבר ל־ATHLETE 2027";
-    $("accountStatus").textContent = signedInUser ? (signedInUser.email || "מחובר") : "התחבר עם חשבון Google שלך";
+    $("accountStatus").textContent = signedInUser ? (signedInUser.email || "מחובר") : verifier ? "ההתחברות לא הושלמה. נסה שוב." : "התחבר עם חשבון Google שלך";
     $("googleLogin").style.display = signedInUser ? "none" : "block";
     $("googleLogout").style.display = signedInUser ? "block" : "none";
   } catch(e) {
@@ -573,9 +581,12 @@ const $ = id => document.getElementById(id);
 
 const today = new Date();
 
+// Calendar date on this device. toISOString() would give the UTC date, which is a day behind at midnight in Israel.
+const localDate = d => d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+
 $("today").textContent = today.toLocaleDateString("he-IL",{day:"numeric",month:"short"});
 
-$("date").value = today.toISOString().slice(0,10);
+$("date").value = localDate(new Date());
 
 function showPage(page) {
 
@@ -617,8 +628,9 @@ $("historyLifted").textContent = Math.round(lifted).toLocaleString("he-IL");
 $("historyReps").textContent = reps.toLocaleString("he-IL");
 $("historySets").textContent = sets.toLocaleString("he-IL");
 $("jointTotal").textContent = workouts.filter(w=>w.type==="אימון מפרקים").length;
-const monday = new Date(); monday.setHours(0,0,0,0); monday.setDate(monday.getDate()-((monday.getDay()+6)%7));
-const weekCount = workouts.filter(w=>{const d=new Date(w.date+"T00:00:00");return d>=monday;}).length;
+const weekStart = new Date(); weekStart.setHours(0,0,0,0); weekStart.setDate(weekStart.getDate()-weekStart.getDay());
+const weekEnd = new Date(weekStart); weekEnd.setDate(weekEnd.getDate()+7);
+const weekCount = workouts.filter(w=>{const d=new Date(w.date+"T00:00:00");return d>=weekStart && d<weekEnd;}).length;
 $("challengeCount").textContent = Math.min(weekCount,5)+"/5";
 $("challengeProgress").style.width = Math.min(weekCount/5*100,100)+"%";
 $("challengeMessage").textContent = weekCount>=5 ? "סגרת את האתגר השבועי! אלוף." : "עוד "+(5-weekCount)+" אימונים לסיום האתגר.";
@@ -645,7 +657,7 @@ $("challengeMessage").textContent = weekCount>=5 ? "סגרת את האתגר ה�
 
       for(const day of days) {
 
-        if(day === expected.toISOString().slice(0,10)) {
+        if(day === localDate(expected)) {
 
           streak++;
 
@@ -721,14 +733,14 @@ duration:$("duration").value,
 
   $("workoutForm").reset();
 
-  $("date").value = today.toISOString().slice(0,10);
+  $("date").value = localDate(new Date());
 
   showPage("history");
 
 });
 
 function quickJointWorkout(){
-workouts.push({id:Date.now().toString(),type:"אימון מפרקים",date:new Date().toISOString().slice(0,10),km:0,duration:25,notes:"תוכנית חיזוק קרסול וכף רגל"});
+workouts.push({id:Date.now().toString(),type:"אימון מפרקים",date:localDate(new Date()),km:0,duration:25,notes:"תוכנית חיזוק קרסול וכף רגל"});
 save(); alert("אימון המפרקים נשמר בהצלחה!");
 }
 function deleteWorkout(id) {
