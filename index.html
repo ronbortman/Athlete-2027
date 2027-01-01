@@ -223,6 +223,10 @@ nav button.active {color:var(--green)}
 .metric-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}.metric{background:var(--panel);border:1px solid var(--line);border-radius:15px;padding:15px}.metric strong{display:block;font-size:25px;margin:7px 0}.metric small{color:var(--muted)}
 .challenge-bar{height:9px;border-radius:10px;background:var(--panel2);overflow:hidden;margin:12px 0}.challenge-bar span{display:block;height:100%;width:0;background:var(--green)}
 .integration{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 0;border-bottom:1px solid var(--line)}.integration:last-child{border:0}.nav-label{font-size:10px}
+.set-row{display:grid;grid-template-columns:38px 1fr 1fr 44px;gap:7px;align-items:end;margin-bottom:8px}.set-row b{height:46px;display:grid;place-items:center;color:var(--muted);font-size:13px}.set-row label{font-size:11px}.set-row input{margin:3px 0 0;padding:11px;min-width:0;text-align:center;font-weight:700}.set-row button{padding:0;height:46px}
+.build-row{border-bottom:1px solid var(--line);padding:10px 0}.build-row .ex-row{margin:0}.build-row select{margin:7px 0 0;padding:10px;font-size:14px}
+.live-top{position:sticky;top:0;z-index:4;background:var(--bg);padding:calc(10px + env(safe-area-inset-top)) 0 10px;margin-bottom:6px}.live-top .row{font-size:13px;color:var(--muted)}.live-top strong{font-size:26px;color:var(--text);font-variant-numeric:tabular-nums}
+.choices{display:grid;gap:9px}.choices button{text-align:right}
 .month-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}.month-head button{width:44px;height:44px;padding:0;font-size:20px}
 .month{display:grid;grid-template-columns:repeat(7,1fr);gap:5px;text-align:center}.month .dow{font-size:11px;color:var(--muted);padding-bottom:3px}
 .month button{padding:0;min-width:0;height:46px;border-radius:10px;background:var(--panel2);color:var(--text);font-size:14px;font-weight:600;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
@@ -320,7 +324,7 @@ button.small{padding:9px 13px;font-size:13px}
 
   <div id="planArea"></div>
 
-  <button class="full" style="margin-top:15px" onclick="showPage('log')">+ תיעוד אימון</button>
+  <button class="full" style="margin-top:15px" onclick="showPage('log')">+ התחלת אימון</button>
 
   <div class="section"><h2>החשבון שלי</h2></div>
   <div class="card" id="accountCard">
@@ -351,33 +355,17 @@ button.small{padding:9px 13px;font-size:13px}
 
 <section id="log" class="page">
 
-  <h1>תיעוד אימון</h1>
+  <div id="liveArea"></div>
 
-  <p>כל אימון מקרב אותך למטרה.</p>
-
-  <div class="card">
+  <details class="card" id="quickLog">
+    <summary style="font-weight:700;cursor:pointer">תיעוד מהיר של אימון שכבר נגמר</summary>
+    <p class="muted" style="font-size:13px">לריצה, לאופניים או לאימון מתאריך קודם.</p>
 
     <form id="workoutForm">
 
       <label>סוג האימון</label>
 
-      <select id="type">
-
-        <option>ריצה</option>
-
-        <option>אימון כוח</option><option>אימון מפרקים</option>
-
-        <option>מתח ומקבילים</option>
-
-        <option>גמישות ומוביליטי</option>
-
-        <option>שחייה</option>
-
-        <option>אופניים</option>
-
-        <option>אחר</option>
-
-      </select>
+      <select id="type"></select>
 
       <label>תאריך</label>
 
@@ -403,7 +391,7 @@ button.small{padding:9px 13px;font-size:13px}
 
     </form>
 
-  </div>
+  </details>
 
 </section>
 
@@ -420,6 +408,7 @@ button.small{padding:9px 13px;font-size:13px}
 <div class="metric"><small>ק״ג שהורמו</small><strong id="historyLifted">0</strong></div>
 <div class="metric"><small>חזרות שנצברו</small><strong id="historyReps">0</strong></div>
 <div class="metric"><small>סטים שנצברו</small><strong id="historySets">0</strong></div>
+<div class="metric"><small>קלוריות (הערכה)</small><strong id="historyCalories">0</strong></div>
 <div class="metric"><small>אימוני מפרקים</small><strong id="jointTotal">0</strong></div>
 </div>
 <div class="section"><h2>חיבורים</h2></div>
@@ -727,7 +716,7 @@ function showPage(page) {
 }
 
 function addWorkout(w) {
-  const row = toRow({...w, id:Date.now() + "-" + Math.random().toString(36).slice(2,7)});
+  const row = toRow({calories:estimateCalories(w.type, w.duration, w.km, bodyWeight()), ...w, id:Date.now() + "-" + Math.random().toString(36).slice(2,7)});
   if(signedInUser) putRow("workouts", row); else workouts.push(row);
   save();
 }
@@ -815,9 +804,131 @@ $("planArea").addEventListener("click", e => {
 });
 
 // ---------- plan editor
-const exerciseRow = (x={}) => `<div class="ex-row"><input data-f="name" maxlength="80" placeholder="תרגיל" aria-label="תרגיל" value="${text(x.name)}"><input data-f="amount" maxlength="40" placeholder="3×10" aria-label="כמות" value="${text(x.amount)}"><button class="secondary" data-do="remove-ex" aria-label="מחיקת תרגיל">✕</button></div>`;
+// ---------- categories
+const DEFAULT_CATEGORIES = [["ריצה","#8b5e3c"],["אימון כוח","#c0563b"],["אימון מפרקים","#d99a2b"],["מתח ומקבילים","#7a4a8c"],["גמישות ומוביליטי","#4f8a6b"],["שחייה","#2f7fa8"],["אופניים","#5a6fb5"],["אחר","#8a8178"]].map(([name,color]) => ({name,color}));
+const categories = () => store.settings && Array.isArray(store.settings.categories) && store.settings.categories.length ? store.settings.categories : DEFAULT_CATEGORIES;
+const colorOf = name => { const c = categories().find(x => x.name === name) || DEFAULT_CATEGORIES.find(x => x.name === name); return c && /^#[0-9a-f]{6}$/i.test(c.color) ? c.color : "#8a8178"; };
+const categoryOptions = chosen => { const names = categories().map(c => c.name); if(chosen && !names.includes(chosen)) names.push(chosen); return names.map(n => `<option${n===chosen?" selected":""}>${text(n)}</option>`).join(""); };
+function guessCategory(title){
+  const t = title || "";
+  return /ריצ/.test(t) ? "ריצה" : /מפרק|קרסול/.test(t) ? "אימון מפרקים" : /מתח|מקביל/.test(t) ? "מתח ומקבילים" : /כוח|רגל|חזה|גב|גוף/.test(t) ? "אימון כוח" : /מוביל|גמיש|יוגה|מתיח|יציב/.test(t) ? "גמישות ומוביליטי" : /שחי/.test(t) ? "שחייה" : /אופני|אינטרוול|אליפטי/.test(t) ? "אופניים" : "אחר";
+}
+function saveSettings(change){
+  store.settings = {...store.settings, ...change};
+  store.settingsDirty = true; keepStore(); render(); sync();
+}
+
+// ---------- calories: an estimate from standard activity intensity (MET), body weight and time
+const MET = {"ריצה":8.3,"אימון כוח":5,"אימון מפרקים":3,"מתח ומקבילים":5,"גמישות ומוביליטי":2.5,"שחייה":6,"אופניים":7};
+const bodyWeight = () => number(store.settings && store.settings.bodyWeight);
+function estimateCalories(type, minutes, km, kg){
+  if(!kg) return 0;
+  return Math.round(type === "ריצה" && number(km) ? number(km) * kg : (MET[type] || 4) * kg * number(minutes) / 60);
+}
+
+// ---------- live workout: build, confirm, log sets, summary. Kept on the phone at every step so closing the app loses nothing.
+const activeKey = () => "athlete2027_active_" + (signedInUser ? signedInUser.id : "guest");
+let active = null, liveShownFor;
+const keepActive = () => active ? localStorage.setItem(activeKey(), JSON.stringify(active)) : localStorage.removeItem(activeKey());
+const liveExercise = x => ({name:x.name || "", amount:x.amount || "", unit:x.unit || (/שנ|דק/.test(x.amount || "") ? "sec" : "reps"), sets:[]});
+function liveTotals(a){
+  const all = a.exercises.flatMap(x => x.sets.map(t => ({...t, unit:x.unit})));
+  return {sets:all.length, reps:all.reduce((n,t)=>n+(t.unit==="reps"?number(t.reps):0),0), lifted:all.reduce((n,t)=>n+(t.unit==="reps"?number(t.reps)*number(t.weight):0),0)};
+}
+const lastPerformance = name => { for(const w of [...workouts].sort((a,b)=>a.date<b.date?1:-1)){ const x = (w.details||[]).find(x => x.name === name && x.sets.length); if(x) return x; } };
+const setsText = x => x.sets.map(t => x.unit === "sec" ? number(t.reps) + " שנ׳" : number(t.reps) + (number(t.weight) ? "×" + number(t.weight) + " ק״ג" : "")).join(" · ");
+const clock = ms => { const m = Math.max(0, Math.floor(ms/1000)); return [Math.floor(m/3600), Math.floor(m/60)%60, m%60].map(x=>String(x).padStart(2,"0")).join(":"); };
+
+function startOptions(){
+  const list = [], plan = store.plan, now = new Date().getDay();
+  if(plan){
+    plan.days.map((d,i)=>({d,i})).filter(({d,i}) => d.title && (i === now || d.exercises.length)).sort((a,b)=>(b.i===now)-(a.i===now))
+      .forEach(({d,i}) => list.push({label:(i===now?"האימון של היום · ":"") + d.title + (i===now?"":" · יום " + DAYS[i]), title:d.title, category:d.category || guessCategory(d.title + " " + d.tag), exercises:d.exercises}));
+    (plan.programs||[]).forEach(p => list.push({label:p.title, title:p.title, category:p.logType || "אחר", exercises:p.exercises}));
+  }
+  const last = [...workouts].reverse().find(w => (w.details||[]).length);
+  if(last) list.push({label:"חזרה על האימון האחרון · " + (last.title || last.type), title:"", category:last.type, exercises:last.details});
+  return list;
+}
+function beginBuild(o = {}){
+  active = {phase:"build", category:o.category || "אימון כוח", title:o.title || "", exercises:(o.exercises||[]).map(liveExercise), notes:"", km:""};
+  if(!active.exercises.length) active.exercises.push(liveExercise({}));
+  keepActive(); showPage("log"); renderLive();
+}
+const buildRow = x => `<div class="build-row"><div class="ex-row"><input data-f="name" maxlength="80" placeholder="תרגיל" aria-label="תרגיל" value="${text(x.name)}"><input data-f="amount" dir="ltr" style="text-align:center" maxlength="40" placeholder="3×10" aria-label="יעד" value="${text(x.amount)}"><button class="secondary" data-do="remove" aria-label="מחיקת תרגיל">✕</button></div><select data-f="unit" aria-label="מה סופרים"><option value="reps">סופרים חזרות</option><option value="sec"${x.unit==="sec"?" selected":""}>סופרים שניות</option></select></div>`;
+const setRow = (x, t, j) => `<div class="set-row" data-set="${j}"><b>${j+1}</b><div><label>${x.unit==="sec"?"שניות":"חזרות"}</label><input data-f="reps" type="number" inputmode="numeric" min="0" aria-label="${x.unit==="sec"?"שניות":"חזרות"}" value="${text(t.reps)}"></div><div><label>משקל (ק״ג)</label><input data-f="weight" type="number" inputmode="decimal" min="0" step="0.5" placeholder="ללא" aria-label="משקל" value="${text(t.weight)}"></div><button class="secondary" data-do="remove-set" aria-label="מחיקת סט">✕</button></div>`;
+function renderLive(){
+  const area = $("liveArea");
+  if(!active){
+    const options = startOptions();
+    area.innerHTML = `<h1>אימון חדש</h1><p>בוחרים אימון, מאשרים את התרגילים ומתחילים.</p><div class="choices">${options.map((o,i)=>`<button class="${i?"secondary ":""}full" data-do="choose" data-i="${i}">${text(o.label)}</button>`).join("")}<button class="secondary full" data-do="blank">+ בניית אימון מאפס</button></div><div style="height:18px"></div>`;
+  } else if(active.phase === "build"){
+    area.innerHTML = `<h1>אלה התרגילים?</h1><p>אפשר לשנות, להוסיף ולמחוק. מתחילים רק אחרי אישור.</p><div class="card"><label>קטגוריה</label><select data-f="category">${categoryOptions(active.category)}</select><label>שם האימון</label><input data-f="title" maxlength="60" placeholder="לדוגמה: כוח A" value="${text(active.title)}"><label>תרגילים ויעד</label><div data-rows>${active.exercises.map(buildRow).join("")}</div><button class="secondary small" data-do="add" style="margin-top:12px">+ תרגיל</button></div><button class="full" data-do="start">מאשר, מתחילים ✓</button><button class="secondary full" data-do="discard" style="margin:10px 0 18px">ביטול</button>`;
+  } else if(active.phase === "live"){
+    area.innerHTML = `<div class="live-top"><div class="row"><div>${text(active.title || active.category)}<br><strong id="liveClock"></strong></div><div id="liveTotals" style="text-align:left"></div></div></div>
+      ${active.exercises.map((x,i)=>{ const last = lastPerformance(x.name); return `<div class="card" data-ex="${i}"><div class="row"><b>${text(x.name)}</b>${x.amount?`<span class="plan-tag">יעד ${amounts(x.amount)}</span>`:""}</div>${last?`<p class="muted" style="font-size:12px;margin:8px 0 0">פעם קודמת: ${amounts(setsText(last))}</p>`:""}<div style="margin-top:12px">${x.sets.map((t,j)=>setRow(x,t,j)).join("")}</div><button class="full" data-do="add-set">+ סט</button></div>`; }).join("")}
+      <div class="card"><label>תרגיל נוסף</label><div class="row"><input id="liveNewName" maxlength="80" placeholder="שם התרגיל" style="margin:7px 0"><button class="secondary" data-do="add-live">הוספה</button></div></div>
+      <button class="full" data-do="finish">סיום אימון</button><button class="secondary full" data-do="discard" style="margin:10px 0 18px">ביטול האימון</button>`;
+    tickLive();
+  } else {
+    const t = liveTotals(active);
+    area.innerHTML = `<h1>סיכום האימון</h1><p>${text(active.title || active.category)}</p><div class="metric-grid"><div class="metric"><small>ק״ג שהורמו</small><strong>${Math.round(t.lifted).toLocaleString("he-IL")}</strong></div><div class="metric"><small>חזרות</small><strong>${t.reps.toLocaleString("he-IL")}</strong></div><div class="metric"><small>סטים</small><strong>${t.sets}</strong></div><div class="metric"><small>קלוריות (הערכה)</small><strong id="liveCalories"></strong></div></div>
+      <div class="card" style="margin-top:15px"><label>משך בדקות</label><input data-f="minutes" type="number" inputmode="numeric" min="0" value="${text(active.minutes)}"><label>מרחק בק״מ (אם רלוונטי)</label><input data-f="km" type="number" inputmode="decimal" min="0" step="0.01" value="${text(active.km)}"><label>משקל הגוף שלך בק״ג, לחישוב קלוריות</label><input data-f="body" type="number" inputmode="decimal" min="0" step="0.1" value="${text(active.body || bodyWeight() || "")}"><label>הערות</label><textarea data-f="notes" maxlength="4800" placeholder="איך הרגשת?">${text(active.notes)}</textarea><p class="muted" style="font-size:12px;margin:0">הקלוריות הן הערכה לפי סוג האימון, הזמן ומשקל הגוף.</p></div>
+      <button class="full" data-do="save">שמירת האימון ✓</button><button class="secondary full" data-do="back" style="margin:10px 0 18px">חזרה לאימון</button>`;
+    updateFinish();
+  }
+}
+const activeCalories = () => estimateCalories(active.category, active.minutes, active.km, number(active.body) || bodyWeight());
+function updateFinish(){ $("liveCalories").textContent = activeCalories() ? "כ־" + activeCalories().toLocaleString("he-IL") : "—"; }
+function tickLive(){
+  if(!active || active.phase !== "live" || !$("liveClock")) return;
+  const t = liveTotals(active);
+  $("liveClock").textContent = clock(Date.now() - active.startedAt);
+  $("liveTotals").innerHTML = `${t.sets} סטים · ${t.reps} חזרות<br>${Math.round(t.lifted).toLocaleString("he-IL")} ק״ג`;
+}
+setInterval(tickLive, 1000);
+function readBuild(){
+  active.exercises = [...$("liveArea").querySelectorAll(".build-row")].map(row => { const v = f => row.querySelector(`[data-f="${f}"]`).value.trim(); return {name:v("name"), amount:v("amount"), unit:v("unit"), sets:[]}; });
+}
+$("liveArea").addEventListener("input", e => {
+  const f = e.target.dataset.f; if(!f || !active) return;
+  if(active.phase === "build"){ if(f === "category" || f === "title") active[f] = e.target.value; else readBuild(); }
+  else if(active.phase === "live"){ active.exercises[e.target.closest("[data-ex]").dataset.ex].sets[e.target.closest("[data-set]").dataset.set][f] = e.target.value; tickLive(); }
+  else { active[f] = e.target.value; updateFinish(); }
+  keepActive();
+});
+$("liveArea").addEventListener("click", e => {
+  const b = e.target.closest("[data-do]"); if(!b) return;
+  const act = b.dataset.do;
+  if(act === "choose") return beginBuild(startOptions()[b.dataset.i]);
+  if(act === "blank") return beginBuild();
+  if(act === "add"){ const rows = $("liveArea").querySelector("[data-rows]"); rows.insertAdjacentHTML("beforeend", buildRow(liveExercise({}))); rows.lastElementChild.querySelector("input").focus(); readBuild(); return keepActive(); }
+  if(act === "remove"){ b.closest(".build-row").remove(); readBuild(); return keepActive(); }
+  if(act === "start"){ readBuild(); active.exercises = active.exercises.filter(x => x.name); active.phase = "live"; active.startedAt = Date.now(); active.date = localDate(new Date()); window.scrollTo(0,0); }
+  if(act === "add-set"){
+    const x = active.exercises[b.closest("[data-ex]").dataset.ex], last = lastPerformance(x.name);
+    const from = x.sets[x.sets.length-1] || (last && last.sets[0]) || {reps:(/×\s*(\d+)/.exec(x.amount)||[])[1] || "", weight:""};
+    x.sets.push({reps:from.reps, weight:from.weight});
+  }
+  if(act === "remove-set") active.exercises[b.closest("[data-ex]").dataset.ex].sets.splice(b.closest("[data-set]").dataset.set, 1);
+  if(act === "add-live"){ const name = $("liveNewName").value.trim(); if(!name) return $("liveNewName").focus(); active.exercises.push(liveExercise({name})); }
+  if(act === "discard"){ if(active.phase === "live" && !confirm("לבטל את האימון? הסטים שרשמת יימחקו.")) return; active = null; }
+  if(act === "finish"){ active.phase = "finish"; active.minutes = Math.max(1, Math.round((Date.now() - active.startedAt) / 60000)); window.scrollTo(0,0); }
+  if(act === "back") active.phase = "live";
+  if(act === "save"){
+    const a = active, t = liveTotals(a), body = number(a.body);
+    const details = a.exercises.filter(x => x.sets.length).map(x => ({name:x.name, amount:x.amount, unit:x.unit, sets:x.sets.map(t => ({reps:number(t.reps), weight:number(t.weight)}))}));
+    const row = {type:a.category, date:a.date, duration:a.minutes, km:a.km, ...t, calories:activeCalories(), details, notes:[a.title, a.notes.trim()].filter(Boolean).join("\n")};
+    active = null; keepActive(); addWorkout(row);
+    if(signedInUser && body && body !== bodyWeight()) saveSettings({bodyWeight:body});
+    renderLive(); return showPage("history");
+  }
+  keepActive(); renderLive();
+});
+
+const exerciseRow = (x={}) => `<div class="ex-row"><input data-f="name" maxlength="80" placeholder="תרגיל" aria-label="תרגיל" value="${text(x.name)}"><input data-f="amount" dir="ltr" style="text-align:center" maxlength="40" placeholder="3×10" aria-label="כמות" value="${text(x.amount)}"><button class="secondary" data-do="remove-ex" aria-label="מחיקת תרגיל">✕</button></div>`;
 const commonFields = (d, names) => `<label>${names[0]}</label><input data-f="title" maxlength="60" placeholder="${names[1]}" value="${text(d.title)}"><label>משך או תיאור קצר</label><input data-f="tag" maxlength="40" placeholder="לדוגמה: 30 דק׳" value="${text(d.tag)}"><label>הערה</label><input data-f="note" maxlength="300" value="${text(d.note)}"><label>תרגילים</label><div data-exercises style="margin-top:7px">${(d.exercises||[]).map(exerciseRow).join("")}</div><button class="secondary small" data-do="add-ex">+ תרגיל</button>`;
-const programHTML = (p={}) => `<div class="edit-day" data-program>${commonFields(p,["שם האימון","לדוגמה: חיזוק מפרקים"])}<div style="margin-top:14px"><label>נרשם בהיסטוריה בתור</label><select data-f="logType">${[...$("type").options].map(o=>`<option${o.text===(p.logType||"אחר")?" selected":""}>${text(o.text)}</option>`).join("")}</select><label>משך בדקות</label><input data-f="minutes" type="number" min="0" max="1000" value="${p.minutes||""}"><button class="secondary small" data-do="remove-program">מחיקת האימון</button></div></div>`;
+const programHTML = (p={}) => `<div class="edit-day" data-program>${commonFields(p,["שם האימון","לדוגמה: חיזוק מפרקים"])}<div style="margin-top:14px"><label>נרשם בהיסטוריה בתור</label><select data-f="logType">${categoryOptions(p.logType||"אחר")}</select><label>משך בדקות</label><input data-f="minutes" type="number" min="0" max="1000" value="${p.minutes||""}"><button class="secondary small" data-do="remove-program">מחיקת האימון</button></div></div>`;
 function openPlanner(){
   const plan = store.plan || {days:[], programs:[]};
   $("plannerDays").innerHTML = DAYS.map((name,i)=>{ const d = plan.days[i] || {}; return `<details class="edit-day" data-day><summary>${name} <span>${text(d.title) || "ריק"}</span></summary>${commonFields(d,["מה עושים ביום הזה","לדוגמה: ריצה קלה"])}</details>`; }).join("");
@@ -847,6 +958,10 @@ $("savePlan").addEventListener("click", () => {
 function render() {
 
   renderPlan();
+  const chosen = $("type").value; $("type").innerHTML = categoryOptions(chosen);
+  // The live workout is redrawn only when the account changes, so a background sync never disturbs typing.
+  if(liveShownFor !== activeKey()){ liveShownFor = activeKey(); active = readJSON(activeKey(), null); renderLive(); }
+  else if(!active) renderLive();
   const waiting = signedInUser && !importHidden ? readJSON(guestKey(), []).length : 0;
   $("importCard").style.display = waiting ? "block" : "none";
   $("importTitle").textContent = waiting === 1 ? "נמצא אימון אחד בטלפון הזה" : "נמצאו " + waiting + " אימונים בטלפון הזה";
@@ -866,6 +981,7 @@ const sets = workouts.reduce((sum,w)=>sum+(Number(w.sets)||0),0);
 $("historyLifted").textContent = Math.round(lifted).toLocaleString("he-IL");
 $("historyReps").textContent = reps.toLocaleString("he-IL");
 $("historySets").textContent = sets.toLocaleString("he-IL");
+$("historyCalories").textContent = workouts.reduce((n,w)=>n+number(w.calories),0).toLocaleString("he-IL");
 $("jointTotal").textContent = workouts.filter(w=>w.type==="אימון מפרקים").length;
 renderChallenge();
 
@@ -909,17 +1025,19 @@ renderChallenge();
 
   $("historyList").innerHTML = workouts.length
 
-    ? [...workouts].reverse().map(w=>`
+    ? [...workouts].reverse().sort((a,b)=>a.date<b.date?1:a.date>b.date?-1:0).map(w=>`
 
       <div class="workout">
 
-        <div class="symbol">${w.type==="ריצה"?"🏃":"💪"}</div>
+        <div class="symbol" style="background:${colorOf(w.type)}26;border:2px solid ${colorOf(w.type)}">${w.type==="ריצה"?"🏃":"💪"}</div>
 
         <div style="flex:1">
 
           <b>${escapeHTML(w.type)}</b>
 
-          <small>${escapeHTML(w.date)} · ${Number(w.km)||0} ק"מ · ${Number(w.duration)||0} דקות</small>
+          <small>${[escapeHTML(w.date), number(w.km) && number(w.km) + ' ק"מ', number(w.duration) && number(w.duration) + " דקות", number(w.sets) && number(w.sets) + " סטים", number(w.reps) && number(w.reps) + " חזרות", number(w.lifted) && Math.round(w.lifted).toLocaleString("he-IL") + " ק״ג", number(w.calories) && "כ־" + number(w.calories) + " קלוריות"].filter(Boolean).join(" · ")}</small>
+
+          ${(w.details||[]).length?`<details><summary class="muted" style="font-size:12px;margin-top:6px;cursor:pointer">כל הסטים</summary>${w.details.map(x=>`<small><span style="color:var(--text)">${text(x.name)}</span>: ${amounts(setsText(x))}</small>`).join("")}</details>`:""}
 
           ${w.notes?`<small>${escapeHTML(w.notes)}</small>`:""}
 
