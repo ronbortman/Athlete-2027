@@ -789,7 +789,8 @@ function renderChallenge(){
   area.innerHTML = `<div class="card hero"><small>יום ${n} מתוך ${total}</small><strong>${n}</strong><small>${n === 1 ? "שכיבת סמיכה אחת היום" : "שכיבות סמיכה היום"}</small><div class="progress"><span style="width:${n/total*100}%"></span></div>
       <button class="full" data-date="${today}">${done.has(today) ? "בוצע היום ✓" : n === 1 ? "עשיתי אחת ✓" : "עשיתי " + n + " ✓"}</button></div>
     <div class="metric-grid"><div class="metric"><small>ימים שהושלמו</small><strong>${done.size}</strong></div><div class="metric"><small>סה״כ שכיבות סמיכה</small><strong>${rows.reduce((a,x)=>a+x.reps,0).toLocaleString("he-IL")}</strong></div>
-      <div class="metric"><small>ימים ברצף</small><strong>${streak}</strong></div><div class="metric"><small>ימים להשלמה</small><strong>${missing}</strong></div></div>
+      <div class="metric"><small>ימים ברצף</small><strong>${streak}</strong></div><div class="metric"><small>ימים שנשארו</small><strong>${total - done.size}</strong></div></div>
+    ${missing ? `<p class="muted" style="font-size:13px;margin:12px 0 0">${missing === 1 ? "יום אחד שעבר עוד לא סומן." : missing + " ימים שעברו עוד לא סומנו."} אפשר לסמן אותם בלוח למטה.</p>` : ""}
     <div class="card" style="margin-top:15px">${monthHTML(challengeMonth, d => { const key = localDate(d); return `<button data-date="${key}" class="${done.has(key)?"done":""}${key===today?" now":""}"${key>today||d.getFullYear()!==year?" disabled":""}>${d.getDate()}<small>${dayOfYear(d)}</small></button>`; })}
       <p class="muted" style="font-size:12px;line-height:1.5;margin-bottom:0">המספר הקטן הוא כמות שכיבות הסמיכה של אותו יום. לחיצה על יום שעבר מסמנת אותו.</p></div>`;
 }
