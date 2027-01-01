@@ -223,6 +223,12 @@ nav button.active {color:var(--green)}
 .metric-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}.metric{background:var(--panel);border:1px solid var(--line);border-radius:15px;padding:15px}.metric strong{display:block;font-size:25px;margin:7px 0}.metric small{color:var(--muted)}
 .challenge-bar{height:9px;border-radius:10px;background:var(--panel2);overflow:hidden;margin:12px 0}.challenge-bar span{display:block;height:100%;width:0;background:var(--green)}
 .integration{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 0;border-bottom:1px solid var(--line)}.integration:last-child{border:0}.nav-label{font-size:10px}
+.plan-day.today{border-color:var(--green)}
+button.small{padding:9px 13px;font-size:13px}
+.edit-day{background:var(--panel);border:1px solid var(--line);border-radius:15px;padding:14px 15px;margin-bottom:10px}
+.edit-day summary{font-weight:700;font-size:14px;cursor:pointer}.edit-day summary span{color:var(--muted);font-weight:400}
+.edit-day[open] summary{margin-bottom:14px}
+.ex-row{display:grid;grid-template-columns:1fr 108px 44px;gap:7px;margin-bottom:8px}.ex-row input{margin:0;padding:11px;min-width:0}.ex-row button{padding:0}
 @media(max-width:370px){nav button{padding:7px 5px;font-size:11px}}
 </style>
 
@@ -298,91 +304,24 @@ nav button.active {color:var(--green)}
 
   </div>
 
-  <div class="section row">
-    <h2>תוכנית האימונים השבועית</h2>
-    <span class="green">20–40 דקות ביום</span>
+  <div class="card" id="importCard" style="display:none">
+    <b id="importTitle"></b>
+    <p class="muted" style="font-size:13px;line-height:1.5">הם תועדו בטלפון הזה בלי חשבון. אם הם שלך, הוסף אותם לחשבון שלך.</p>
+    <button class="full" id="importButton">הוספה לחשבון שלי</button>
+    <button class="secondary full" id="importLater" style="margin-top:10px">לא עכשיו</button>
   </div>
 
-  <div class="week-plan">
-    <div class="plan-day">
-      <div class="plan-head"><b>ראשון · ריצה קלה</b><span class="plan-tag">25–30 דק׳</span></div>
-      <small>ריצה בקצב נוח, רק אם אין כאב בכף הרגל או בקרסול.</small>
-    </div>
-    <div class="plan-day">
-      <div class="plan-head"><b>שני · כוח A</b><span class="plan-tag">פלג גוף עליון</span></div>
-      <div class="plan-details">מתח 3×6–10 · לחיצת חזה 3×8–10 · חתירה בכבל 3×10 · לחיצת כתפיים 2×10 · פלאנק 3×40 שניות</div>
-    </div>
-    <div class="plan-day">
-      <div class="plan-head"><b>שלישי · אינטרוולים</b><span class="plan-tag">25–30 דק׳</span></div>
-      <small>אופניים או אליפטיקל.</small>
-      <div class="plan-details">5 דקות חימום · 6 סבבים: דקה חזקה + 2 דקות קלות · 5 דקות שחרור</div>
-    </div>
-    <div class="plan-day">
-      <div class="plan-head"><b>רביעי · מוביליטי ויציבות</b><span class="plan-tag">20–30 דק׳</span></div>
-      <small>עבודה על תנועה, יציבות ושליטה בגוף.</small>
-    </div>
-    <div class="plan-day">
-      <div class="plan-head"><b>חמישי · כוח B</b><span class="plan-tag">פלג גוף תחתון</span></div>
-      <div class="plan-details">סקוואט 3×8 · דדליפט רומני 3×10 · עליות למדרגה נמוכה 2×10 לכל רגל · כפיפת ברכיים במכונה 2×12 · Dead Bug 3×10</div>
-    </div>
-    <div class="plan-day">
-      <div class="plan-head"><b>שישי · ריצה קלה</b><span class="plan-tag">20–30 דק׳</span></div>
-      <small>ריצה בקצב נוח, רק אם אין כאב בכף הרגל או בקרסול.</small>
-    </div>
-    <div class="plan-day">
-      <div class="plan-head"><b>שבת · התאוששות</b><span class="plan-tag">לפי התחושה</span></div>
-      <small>הליכת התאוששות, שחייה קלה או מנוחה.</small>
-    </div>
-  </div>
+  <div id="planArea"></div>
 
-  
-<div class="section"><h2>אימוני מפרקים · קרסול וכף רגל</h2></div>
-<div class="card">
-<div class="row"><b>תוכנית חיזוק · פעמיים בשבוע</b><span class="badge">20–25 דק׳</span></div>
-<div class="exercise-list">
-<div class="exercise"><span>כפיפת קרסול עם גומייה</span><b>3×15 לכל רגל</b></div>
-<div class="exercise"><span>הטיית כף הרגל החוצה עם גומייה</span><b>3×15 לכל רגל</b></div>
-<div class="exercise"><span>עליות תאומים על רגל אחת</span><b>3×12 לכל רגל</b></div>
-<div class="exercise"><span>עליות סולאוס בישיבה</span><b>3×15</b></div>
-<div class="exercise"><span>עמידה על רגל אחת</span><b>3×30–45 שנ׳</b></div>
-<div class="exercise"><span>Short Foot</span><b>3×10 · 5 שנ׳</b></div>
-</div>
-<p class="muted" style="font-size:12px;line-height:1.5">לא מבצעים דרך כאב. אם מופיע כאב, עוצרים ולא מנסים להתחזק בכוח.</p>
-<button class="full" onclick="quickJointWorkout()">סיימתי אימון מפרקים ✓</button>
-</div>
-<div class="section row"><h2>האימון הבא שלך</h2>
+  <button class="full" style="margin-top:15px" onclick="showPage('log')">+ תיעוד אימון</button>
 
-    <span class="green">השבוע</span>
-
-  </div>
-
-  <div class="card">
-
-    <div class="workout">
-
-      <div class="symbol">🏃</div>
-
-      <div>
-
-        <b>ריצת נפח</b>
-
-        <small>ריצה בקצב נוח · לפי התוכנית שלך</small>
-
-      </div>
-
-    </div>
-
-    <button class="full" onclick="showPage('log')">+ תיעוד אימון</button>
-
-  </div>
-
-  
   <div class="section"><h2>החשבון שלי</h2></div>
   <div class="card" id="accountCard">
     <div class="row"><div><b id="accountTitle">התחבר ל־ATHLETE 2027</b><div class="sub" id="accountStatus">התחבר עם חשבון Google שלך</div></div><span class="badge">Google</span></div>
     <button class="full" id="googleLogin" style="margin-top:15px" onclick="signInWithGoogle()">המשך עם Google</button>
     <button class="secondary full" id="googleLogout" style="display:none;margin-top:10px" onclick="signOutAccount()">התנתקות</button>
-    <p class="muted" style="font-size:11px;line-height:1.5;margin-bottom:0">התחברות Google תפתח חשבון אישי. סנכרון האימונים בין מכשירים וחברים יתווסף בשלב הבא.</p>
+    <p class="muted" id="syncStatus" style="font-size:12px;margin-bottom:0"></p>
+    <p class="muted" style="font-size:11px;line-height:1.5;margin-bottom:0">התוכנית והאימונים שלך נשמרים בחשבון שלך, ורק אתה רואה אותם.</p>
   </div>
 
   <div class="section"><h2>החיבור שלך</h2></div>
@@ -451,7 +390,7 @@ nav button.active {color:var(--green)}
 
       <label>הערות</label>
 
-      <textarea id="notes" placeholder="איך הרגשת? מה עשית?"></textarea>
+      <textarea id="notes" maxlength="5000" placeholder="איך הרגשת? מה עשית?"></textarea>
 
       <button class="full" type="submit">שמור אימון ✓</button>
 
@@ -484,8 +423,6 @@ nav button.active {color:var(--green)}
 <a href="https://www.adidas.co.il/he/help-page.html" target="_blank" rel="noopener" style="color:var(--green);font-size:13px">איך מייצאים את נתוני adidas Running ←</a>
 <p class="muted" style="font-size:12px;line-height:1.5">ה־API הרשמי של adidas Running הופסק, לכן אין כרגע סנכרון אוטומטי ישיר.</p>
 </div>
-<div class="section"><h2>היסטוריית אימונים</h2></div>
-
   <div class="section"><h2>היסטוריית אימונים</h2></div>
 
   <div class="card" id="historyList">
@@ -508,7 +445,17 @@ nav button.active {color:var(--green)}
 <section id="challenge" class="page">
 <h1>אתגר קטן ⚡</h1><div class="card"><span class="badge">אתגר השבוע</span><h2 style="margin-top:12px">5 אימונים בשבוע</h2>
 <strong id="challengeCount" style="font-size:34px">0/5</strong><div class="challenge-bar"><span id="challengeProgress"></span></div><p id="challengeMessage" class="muted">כל אימון נחשב. צעד קטן בכל פעם.</p></div>
-<div class="card"><b>הכלל של האתגר</b><p class="muted" style="line-height:1.6">אימון מפרקים, כוח, ריצה או פעילות אירובית נחשבים. ריצה רק אם אין כאב בכף הרגל או בקרסול.</p></div>
+<div class="card"><b>הכלל של האתגר</b><p class="muted" style="line-height:1.6">אימון מפרקים, כוח, ריצה או פעילות אירובית נחשבים.</p></div>
+</section>
+<section id="planner" class="page">
+<h1>התוכנית שלי</h1><p>בונים שבוע שמתאים לך. יום בלי אימון אפשר להשאיר ריק.</p>
+<div id="plannerDays"></div>
+<div class="section"><h2>אימונים נוספים</h2></div>
+<p class="muted" style="font-size:13px">אימונים שלא שייכים ליום קבוע, למשל חיזוק מפרקים.</p>
+<div id="plannerPrograms"></div>
+<button class="secondary full" id="addProgram">+ אימון נוסף</button>
+<button class="full" id="savePlan" style="margin-top:22px">שמירת התוכנית ✓</button>
+<button class="secondary full" id="cancelPlan" style="margin-top:10px">ביטול</button>
 </section>
 </main>
 <nav>
@@ -529,7 +476,11 @@ const KEY = "athlete2027_workouts";
 
 const AUTH_BASE = "https://ep-flat-forest-bg4my4p0.neonauth.c-9.eu-central-1.aws.neon.tech/athlete2027/auth";
 const VERIFIER = "neon_auth_session_verifier";
+const DATA_API = "https://ep-flat-forest-bg4my4p0.apirest.c-9.eu-central-1.aws.neon.tech/athlete2027/rest/v1";
 let signedInUser = null;
+let sessionToken = null; // kept in memory only
+let jwt = null;
+
 async function refreshAuth(){
   try {
     // After Google sign-in, Neon returns here with a one-time verifier that must be sent back to open the session.
@@ -540,12 +491,14 @@ async function refreshAuth(){
       page.searchParams.delete(VERIFIER);
       history.replaceState(history.state, "", page.href);
     }
+    if(!r.ok && r.status >= 500) throw new Error("auth " + r.status);
     const data = r.ok ? await r.json() : null;
-    signedInUser = data && data.user ? data.user : null;
-    $("accountTitle").textContent = signedInUser ? ("שלום, " + (signedInUser.name || signedInUser.email)) : "התחבר ל־ATHLETE 2027";
-    $("accountStatus").textContent = signedInUser ? (signedInUser.email || "מחובר") : verifier ? "ההתחברות לא הושלמה. נסה שוב." : "התחבר עם חשבון Google שלך";
-    $("googleLogin").style.display = signedInUser ? "none" : "block";
-    $("googleLogout").style.display = signedInUser ? "block" : "none";
+    const user = data && data.user ? data.user : null;
+    sessionToken = user && data.session ? data.session.token || null : null;
+    jwt = user ? r.headers.get("set-auth-jwt") : null;
+    setUser(user ? {id:String(user.id), name:user.name || "", email:user.email || ""} : null);
+    if(!user && verifier) $("accountStatus").textContent = "ההתחברות לא הושלמה. נסה שוב.";
+    if(user) sync();
   } catch(e) {
     $("accountStatus").textContent = "לא הצלחנו לבדוק את מצב ההתחברות. נסה לרענן.";
   }
@@ -569,13 +522,147 @@ async function signInWithGoogle(){
 }
 async function signOutAccount(){
   try {
-    await fetch(AUTH_BASE + "/sign-out", {method:"POST",credentials:"include"});
-    await refreshAuth();
+    await sync();
+    const leaving = signedInUser;
+    const r = await fetch(AUTH_BASE + "/sign-out", {method:"POST",credentials:"include",headers:{"Content-Type":"application/json"},body:"{}"});
+    if(!r.ok) throw new Error("sign-out " + r.status);
+    // Nothing of this account stays readable on the phone, unless something has not reached the cloud yet.
+    if(leaving && !store.pending.length && !store.planDirty) localStorage.removeItem(userKey(leaving.id));
+    sessionToken = jwt = null;
+    setUser(null);
   } catch(e) { alert("לא הצלחנו להתנתק. נסה שוב."); }
 }
 
 
-let workouts = JSON.parse(localStorage.getItem(KEY) || "[]");
+// ---------- storage
+// KEY holds workouts logged before accounts existed. It is never deleted: once added to an account (OWNER) it stays as a backup.
+const OWNER = "athlete2027_workouts_owner";
+const GUEST = "athlete2027_guest_workouts";
+const LAST_USER = "athlete2027_last_user";
+const userKey = id => "athlete2027_user_" + id;
+const readJSON = (key, fallback) => { try { return JSON.parse(localStorage.getItem(key)) || fallback; } catch(e) { return fallback; } };
+const guestKey = () => localStorage.getItem(OWNER) ? GUEST : KEY;
+const emptyStore = () => ({plan:null, planLoaded:false, planDirty:false, workouts:[], pending:[]});
+
+let store = emptyStore();      // the signed-in account's copy on this phone
+let workouts = readJSON(guestKey(), []);
+let importHidden = false;
+
+function setUser(user){
+  const changed = (user && user.id) !== (signedInUser && signedInUser.id);
+  signedInUser = user;
+  if(changed){
+    store = user ? Object.assign(emptyStore(), readJSON(userKey(user.id), {})) : emptyStore();
+    workouts = user ? store.workouts : readJSON(guestKey(), []);
+    importHidden = false;
+    if($("planner").classList.contains("active")) showPage("home");
+  }
+  if(user) localStorage.setItem(LAST_USER, JSON.stringify(user)); else localStorage.removeItem(LAST_USER);
+  $("accountTitle").textContent = user ? "שלום, " + (user.name || user.email) : "התחבר ל־ATHLETE 2027";
+  $("accountStatus").textContent = user ? user.email || "מחובר" : "התחבר עם חשבון Google שלך";
+  $("googleLogin").style.display = user ? "none" : "block";
+  $("googleLogout").style.display = user ? "block" : "none";
+  $("syncStatus").textContent = "";
+  render();
+}
+function keepStore(){ localStorage.setItem(userKey(signedInUser.id), JSON.stringify(store)); }
+
+// ---------- cloud
+function jwtClaims(token){
+  try { return JSON.parse(atob(token.split(".")[1].replace(/-/g,"+").replace(/_/g,"/"))); } catch(e) { return {}; }
+}
+async function accessToken(userId){
+  if(!jwt || (jwtClaims(jwt).exp || 0) * 1000 < Date.now() + 30000){
+    let r = await fetch(AUTH_BASE + "/token", {credentials:"include"});
+    if(r.status === 401 && sessionToken) r = await fetch(AUTH_BASE + "/token", {credentials:"include", headers:{Authorization:"Bearer " + sessionToken}});
+    if(!r.ok) throw new Error("token " + r.status);
+    jwt = (await r.json()).token;
+  }
+  // Never send one person's data with another person's token.
+  if(jwtClaims(jwt).sub !== userId){ jwt = null; throw new Error("account changed"); }
+  return jwt;
+}
+async function api(userId, path, options = {}){
+  const token = await accessToken(userId);
+  const r = await fetch(DATA_API + path, {...options, headers:{Authorization:"Bearer " + token, "Content-Type":"application/json", ...options.headers}});
+  if(r.status === 401) jwt = null;
+  if(!r.ok) throw new Error("data " + r.status);
+  return r.status === 204 || options.method ? null : r.json();
+}
+const number = v => Math.max(0, Number(v) || 0);
+const toRow = w => ({id:String(w.id), type:String(w.type || "אחר").slice(0,60), date:/^\d{4}-\d\d-\d\d$/.test(w.date) ? w.date : localDate(new Date()),
+  km:number(w.km), lifted:number(w.lifted), reps:number(w.reps), sets:number(w.sets), duration:number(w.duration), notes:String(w.notes || "").slice(0,5000)});
+
+let syncing = null, syncAgain = false;
+function sync(){
+  if(!signedInUser) return Promise.resolve();
+  if(syncing){ syncAgain = true; return syncing; }
+  syncing = runSync().finally(() => { syncing = null; if(syncAgain){ syncAgain = false; return sync(); } });
+  return syncing;
+}
+async function runSync(){
+  const user = signedInUser, mine = store;
+  const current = () => signedInUser && signedInUser.id === user.id && store === mine;
+  $("syncStatus").textContent = "מסנכרן...";
+  try {
+    if(mine.planDirty){
+      const sent = JSON.stringify(mine.plan);
+      await api(user.id, "/plans?on_conflict=user_id", {method:"POST", headers:{Prefer:"resolution=merge-duplicates,return=minimal"}, body:JSON.stringify({data:mine.plan, updated_at:new Date().toISOString()})});
+      if(!current()) return;
+      if(JSON.stringify(mine.plan) === sent) mine.planDirty = false;
+      keepStore();
+    }
+    const ops = mine.pending.slice();
+    if(ops.length){
+      const last = new Map(ops.map(o => [o.id, o]));
+      const puts = [...last.values()].filter(o => o.row).map(o => o.row);
+      for(let i = 0; i < puts.length; i += 200)
+        await api(user.id, "/workouts?on_conflict=user_id,id", {method:"POST", headers:{Prefer:"resolution=merge-duplicates,return=minimal"}, body:JSON.stringify(puts.slice(i, i + 200))});
+      for(const o of last.values()) if(!o.row) await api(user.id, "/workouts?id=eq." + encodeURIComponent(o.id), {method:"DELETE"});
+      if(!current()) return;
+      mine.pending = mine.pending.filter(o => !ops.includes(o));
+      keepStore();
+    }
+    const plans = await api(user.id, "/plans?select=data");
+    const rows = [];
+    for(;;){
+      const part = await api(user.id, "/workouts?select=id,type,date,km,lifted,reps,sets,duration,notes&order=created_at.asc,id.asc&limit=500&offset=" + rows.length);
+      rows.push(...part);
+      if(!part.length) break;
+    }
+    if(!current()) return;
+    if(!mine.planDirty) mine.plan = plans.length ? plans[0].data : null;
+    mine.planLoaded = true;
+    // Changes made while loading stay on top of what the cloud returned.
+    const changed = new Map(mine.pending.map(o => [o.id, o]));
+    mine.workouts = rows.filter(w => !changed.has(w.id)).concat([...changed.values()].filter(o => o.row).map(o => o.row));
+    workouts = mine.workouts;
+    keepStore();
+    $("syncStatus").textContent = mine.pending.length || mine.planDirty ? "" : "הכול שמור בחשבון ✓";
+    render();
+  } catch(e) {
+    console.warn("sync:", e.message);
+    if(!current()) return;
+    $("syncStatus").textContent = mine.pending.length || mine.planDirty ? "יש שינויים ששמורים בטלפון וטרם עלו לחשבון. ננסה שוב." : "לא הצלחנו להתעדכן מהחשבון כרגע.";
+    render();
+  }
+}
+window.addEventListener("online", sync);
+document.addEventListener("visibilitychange", () => { if(document.visibilityState === "visible") sync(); });
+
+function importGuestWorkouts(){
+  const key = guestKey(), list = readJSON(key, []);
+  const ids = new Set(workouts.map(w => w.id));
+  for(const w of list){
+    const row = toRow(w);
+    while(ids.has(row.id)) row.id = (row.id + "-" + Math.random().toString(36).slice(2,7)).slice(-64);
+    ids.add(row.id);
+    workouts.push(row); store.pending.push({id:row.id, row});
+  }
+  keepStore();
+  if(key === KEY) localStorage.setItem(OWNER, signedInUser.id); else localStorage.removeItem(GUEST);
+  render(); sync();
+}
 
 const $ = id => document.getElementById(id);
 
@@ -596,21 +683,99 @@ function showPage(page) {
 
   $(page).classList.add("active");
 
-  document.querySelector(`[data-page="${page}"]`).classList.add("active");
+  const tab = document.querySelector(`[data-page="${page}"]`);
+  if(tab) tab.classList.add("active");
+  window.scrollTo(0,0);
 
   render();
 
+}
+
+function addWorkout(w) {
+  const row = toRow({...w, id:Date.now() + "-" + Math.random().toString(36).slice(2,7)});
+  workouts.push(row);
+  if(signedInUser) store.pending.push({id:row.id, row});
+  save();
 }
 
 function save() {
-
-  localStorage.setItem(KEY,JSON.stringify(workouts));
-
+  if(signedInUser){ store.workouts = workouts; keepStore(); sync(); }
+  else localStorage.setItem(guestKey(), JSON.stringify(workouts));
   render();
-
 }
 
+// ---------- weekly plan
+const DAYS = ["ראשון","שני","שלישי","רביעי","חמישי","שישי","שבת"];
+const text = v => escapeHTML(v == null ? "" : v);
+// Keeps "3×10" and "25–30" in order inside Hebrew text.
+const amounts = v => text(v).replace(/\d+(?:[×–-]\d+)+/g, m => `<bdi dir="ltr">${m}</bdi>`);
+const exercisesHTML = list => (list || []).length ? `<div class="exercise-list">${list.map(x=>`<div class="exercise"><span>${text(x.name)}</span><b>${amounts(x.amount)}</b></div>`).join("")}</div>` : "";
+const dayHTML = (day, i, isToday) => `<div class="plan-day${isToday?" today":""}"><div class="plan-head"><b>${DAYS[i]} · ${text(day.title) || "מנוחה"}</b>${day.tag?`<span class="plan-tag">${amounts(day.tag)}</span>`:""}</div>${day.note?`<small>${text(day.note)}</small>`:""}${exercisesHTML(day.exercises)}</div>`;
+
+function renderPlan(){
+  const area = $("planArea"), plan = store.plan;
+  if(!signedInUser)
+    area.innerHTML = `<div class="section"><h2>התוכנית השבועית שלך</h2></div><div class="card"><b>התוכנית מחכה בחשבון שלך</b><p class="muted" style="font-size:13px;line-height:1.5">התחבר כדי לראות את התוכנית שלך או לבנות אחת חדשה.</p><button class="full" data-do="login">המשך עם Google</button></div>`;
+  else if(!plan && !store.planLoaded)
+    area.innerHTML = `<div class="section"><h2>התוכנית השבועית שלך</h2></div><div class="card empty">טוענים את התוכנית שלך...<button class="secondary full" style="margin-top:14px" data-do="sync">ניסיון חוזר</button></div>`;
+  else if(!plan)
+    area.innerHTML = `<div class="section"><h2>התוכנית השבועית שלך</h2></div><div class="card"><b>עוד אין לך תוכנית</b><p class="muted" style="font-size:13px;line-height:1.5">בנה שבוע אימונים משלך. רק אתה תראה אותו.</p><button class="full" data-do="edit">בניית תוכנית</button></div>`;
+  else {
+    const now = new Date().getDay();
+    area.innerHTML = `<div class="section"><h2>האימון של היום</h2></div><div class="week-plan">${dayHTML(plan.days[now], now, true)}</div>
+      <div class="section row"><h2 style="margin:0">תוכנית האימונים השבועית</h2><button class="secondary small" data-do="edit">עריכה</button></div>
+      <div class="week-plan">${plan.days.map((d,i)=>dayHTML(d,i,i===now)).join("")}</div>
+      ${(plan.programs||[]).map((p,i)=>`<div class="section"><h2>${text(p.title)}</h2></div><div class="card">${p.tag?`<span class="badge">${amounts(p.tag)}</span>`:""}${exercisesHTML(p.exercises)}${p.note?`<p class="muted" style="font-size:12px;line-height:1.5">${text(p.note)}</p>`:""}<button class="full" data-do="done" data-i="${i}">סיימתי את האימון ✓</button></div>`).join("")}`;
+  }
+}
+$("planArea").addEventListener("click", e => {
+  const b = e.target.closest("[data-do]"); if(!b) return;
+  if(b.dataset.do === "login") signInWithGoogle();
+  if(b.dataset.do === "sync") sync();
+  if(b.dataset.do === "edit") openPlanner();
+  if(b.dataset.do === "done"){
+    const p = store.plan.programs[b.dataset.i];
+    addWorkout({type:p.logType || "אחר", date:localDate(new Date()), duration:p.minutes, notes:p.title});
+    alert("האימון נשמר בהצלחה!");
+  }
+});
+
+// ---------- plan editor
+const exerciseRow = (x={}) => `<div class="ex-row"><input data-f="name" maxlength="80" placeholder="תרגיל" aria-label="תרגיל" value="${text(x.name)}"><input data-f="amount" maxlength="40" placeholder="3×10" aria-label="כמות" value="${text(x.amount)}"><button class="secondary" data-do="remove-ex" aria-label="מחיקת תרגיל">✕</button></div>`;
+const commonFields = (d, names) => `<label>${names[0]}</label><input data-f="title" maxlength="60" placeholder="${names[1]}" value="${text(d.title)}"><label>משך או תיאור קצר</label><input data-f="tag" maxlength="40" placeholder="לדוגמה: 30 דק׳" value="${text(d.tag)}"><label>הערה</label><input data-f="note" maxlength="300" value="${text(d.note)}"><label>תרגילים</label><div data-exercises style="margin-top:7px">${(d.exercises||[]).map(exerciseRow).join("")}</div><button class="secondary small" data-do="add-ex">+ תרגיל</button>`;
+const programHTML = (p={}) => `<div class="edit-day" data-program>${commonFields(p,["שם האימון","לדוגמה: חיזוק מפרקים"])}<div style="margin-top:14px"><label>נרשם בהיסטוריה בתור</label><select data-f="logType">${[...$("type").options].map(o=>`<option${o.text===(p.logType||"אחר")?" selected":""}>${text(o.text)}</option>`).join("")}</select><label>משך בדקות</label><input data-f="minutes" type="number" min="0" max="1000" value="${p.minutes||""}"><button class="secondary small" data-do="remove-program">מחיקת האימון</button></div></div>`;
+function openPlanner(){
+  const plan = store.plan || {days:[], programs:[]};
+  $("plannerDays").innerHTML = DAYS.map((name,i)=>{ const d = plan.days[i] || {}; return `<details class="edit-day" data-day><summary>${name} <span>${text(d.title) || "ריק"}</span></summary>${commonFields(d,["מה עושים ביום הזה","לדוגמה: ריצה קלה"])}</details>`; }).join("");
+  $("plannerPrograms").innerHTML = (plan.programs||[]).map(programHTML).join("");
+  showPage("planner");
+}
+$("planner").addEventListener("click", e => {
+  const b = e.target.closest("[data-do]"); if(!b) return;
+  if(b.dataset.do === "add-ex"){ const list = b.parentElement.querySelector("[data-exercises]"); list.insertAdjacentHTML("beforeend", exerciseRow()); list.lastElementChild.querySelector("input").focus(); }
+  if(b.dataset.do === "remove-ex") b.closest(".ex-row").remove();
+  if(b.dataset.do === "remove-program") b.closest("[data-program]").remove();
+});
+$("addProgram").addEventListener("click", () => $("plannerPrograms").insertAdjacentHTML("beforeend", programHTML()));
+$("cancelPlan").addEventListener("click", () => showPage("home"));
+$("savePlan").addEventListener("click", () => {
+  const field = (el,f) => { const i = [...el.querySelectorAll(`[data-f="${f}"]`)].find(x => !x.closest(".ex-row") || el.matches(".ex-row")); return i ? i.value.trim() : ""; };
+  const read = el => ({title:field(el,"title"), tag:field(el,"tag"), note:field(el,"note"),
+    exercises:[...el.querySelectorAll(".ex-row")].map(x=>({name:field(x,"name"), amount:field(x,"amount")})).filter(x=>x.name)});
+  const days = [...document.querySelectorAll("[data-day]")].map(read);
+  const programs = [...document.querySelectorAll("[data-program]")].map(el=>({...read(el), logType:field(el,"logType"), minutes:number(field(el,"minutes"))})).filter(p=>p.title || p.exercises.length);
+  programs.forEach(p => { p.title = p.title || "אימון נוסף"; });
+  store.plan = {...store.plan, version:1, days, programs};
+  store.planDirty = true; store.planLoaded = true;
+  keepStore(); showPage("home"); sync();
+});
+
 function render() {
+
+  renderPlan();
+  const waiting = signedInUser && !importHidden ? readJSON(guestKey(), []).length : 0;
+  $("importCard").style.display = waiting ? "block" : "none";
+  $("importTitle").textContent = waiting === 1 ? "נמצא אימון אחד בטלפון הזה" : "נמצאו " + waiting + " אימונים בטלפון הזה";
 
   const km = workouts.reduce((sum,w)=>sum+(Number(w.km)||0),0);
 
@@ -685,13 +850,13 @@ $("challengeMessage").textContent = weekCount>=5 ? "סגרת את האתגר ה�
 
           <b>${escapeHTML(w.type)}</b>
 
-          <small>${w.date} · ${w.km||0} ק"מ · ${w.duration||0} דקות</small>
+          <small>${escapeHTML(w.date)} · ${Number(w.km)||0} ק"מ · ${Number(w.duration)||0} דקות</small>
 
           ${w.notes?`<small>${escapeHTML(w.notes)}</small>`:""}
 
         </div>
 
-        <button class="secondary" onclick="deleteWorkout('${w.id}')">✕</button>
+        <button class="secondary" data-delete="${escapeHTML(w.id)}" aria-label="מחיקת אימון">✕</button>
 
       </div>`).join("")
 
@@ -713,9 +878,7 @@ $("workoutForm").addEventListener("submit",e=>{
 
   e.preventDefault();
 
-  workouts.push({
-
-    id:Date.now().toString(),
+  addWorkout({
 
     type:$("type").value,
 
@@ -729,8 +892,6 @@ duration:$("duration").value,
 
   });
 
-  save();
-
   $("workoutForm").reset();
 
   $("date").value = localDate(new Date());
@@ -739,13 +900,13 @@ duration:$("duration").value,
 
 });
 
-function quickJointWorkout(){
-workouts.push({id:Date.now().toString(),type:"אימון מפרקים",date:localDate(new Date()),km:0,duration:25,notes:"תוכנית חיזוק קרסול וכף רגל"});
-save(); alert("אימון המפרקים נשמר בהצלחה!");
-}
+$("historyList").addEventListener("click", e => { const b = e.target.closest("[data-delete]"); if(b) deleteWorkout(b.dataset.delete); });
+$("importButton").addEventListener("click", importGuestWorkouts);
+$("importLater").addEventListener("click", () => { importHidden = true; render(); });
 function deleteWorkout(id) {
 
   workouts = workouts.filter(w=>w.id!==id);
+  if(signedInUser) store.pending.push({id, row:null});
 
   save();
 
@@ -769,7 +930,8 @@ function exportData() {
 
 }
 
-render();
+// Show the last account's saved copy right away; refreshAuth confirms the session or signs out.
+setUser(readJSON(LAST_USER, null));
 refreshAuth();
 
 </script>
