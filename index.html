@@ -232,6 +232,11 @@ nav button.active {color:var(--green)}
 .month button{padding:0;min-width:0;height:46px;border-radius:10px;background:var(--panel2);color:var(--text);font-size:14px;font-weight:600;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
 .month button small{font-size:10px;font-weight:400;color:var(--muted)}.month button:disabled{opacity:.45;cursor:default}
 .month button.done{background:var(--green);color:#fff}.month button.done small{color:#f5e9dc}.month button.now{box-shadow:0 0 0 2px var(--panel),0 0 0 4px var(--green)}
+.month button.cal{height:52px;justify-content:flex-start;padding-top:8px;background:transparent;border:1px solid var(--line)}.month button.cal.picked{background:var(--panel2);border-color:var(--green)}
+.dots{display:flex;gap:3px;justify-content:center;flex-wrap:wrap}.dots i,.mark{width:9px;height:9px;border-radius:50%;border:2px solid var(--c);display:inline-block}.dots i.full,.mark.full{background:var(--c)}
+.category-row{display:grid;grid-template-columns:48px 1fr auto;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}.category-row:last-child{border:0}.category-row input{margin:0}.category-row input[type=color]{height:42px;padding:4px}.category-row button{padding:11px 14px}
+.entry{border-inline-start:4px solid var(--c);padding:3px 12px;margin:14px 0}.entry small{display:block;color:var(--muted);margin-top:4px;line-height:1.5}.entry .row{justify-content:flex-start;margin-top:9px;flex-wrap:wrap}
+nav button{padding-inline:4px;flex:1;min-width:0}
 .hero strong{color:#fffaf3}.hero .progress{background:rgba(255,255,255,.25)}.hero .progress span{background:#fffaf3}
 .hero button{background:#fffaf3;color:#5f3b27;margin-top:16px}
 .plan-day.today{border-color:var(--green)}
@@ -442,6 +447,15 @@ button.small{padding:9px 13px;font-size:13px}
 <h1>אתגר 365</h1><p>כל יום שכיבת סמיכה אחת יותר. מתחילים באחת ב־1 בינואר ומסיימים ב־365.</p>
 <div id="challengeArea"></div>
 </section>
+<section id="calendar" class="page">
+<h1>לוח שנה</h1><p>מה מתוכנן ומה כבר עשית.</p>
+<div class="card" id="calendarMonth"></div>
+<div id="calendarDay"></div>
+<div id="planForm"></div>
+<div class="section"><h2>קטגוריות וצבעים</h2></div>
+<div class="card" id="categoryCard"><div id="categoryList"></div>
+<form id="categoryForm" class="category-row"><input type="color" id="newColor" value="#3d8f8a" aria-label="צבע הקטגוריה החדשה"><input id="newCategory" maxlength="40" placeholder="קטגוריה חדשה" aria-label="שם הקטגוריה החדשה" required><button type="submit">הוספה</button></form></div>
+</section>
 <section id="planner" class="page">
 <h1>התוכנית שלי</h1><p>בונים שבוע שמתאים לך. יום בלי אימון אפשר להשאיר ריק.</p>
 <div id="plannerDays"></div>
@@ -460,6 +474,7 @@ button.small{padding:9px 13px;font-size:13px}
   <button data-page="log" onclick="showPage('log')">＋<br>אימון</button>
 
   <button data-page="history" onclick="showPage('history')">▥<br><span class="nav-label">התקדמות</span></button>
+<button data-page="calendar" onclick="showPage('calendar')">▦<br><span class="nav-label">לוח שנה</span></button>
 <button data-page="friends" onclick="showPage('friends')">🏆<br><span class="nav-label">חברים</span></button>
 <button data-page="challenge" onclick="showPage('challenge')">⚡<br><span class="nav-label">אתגר 365</span></button>
 
@@ -571,6 +586,7 @@ function setUser(user){
     store = user ? loadStore(user.id) : emptyStore();
     workouts = user ? store.workouts : readJSON(guestKey(), []);
     importHidden = false;
+    $("planForm").innerHTML = "";
     if($("planner").classList.contains("active")) showPage("home");
   }
   if(user) localStorage.setItem(LAST_USER, JSON.stringify(user)); else localStorage.removeItem(LAST_USER);
@@ -715,8 +731,9 @@ function showPage(page) {
 
 }
 
+const newId = () => Date.now() + "-" + Math.random().toString(36).slice(2,7);
 function addWorkout(w) {
-  const row = toRow({calories:estimateCalories(w.type, w.duration, w.km, bodyWeight()), ...w, id:Date.now() + "-" + Math.random().toString(36).slice(2,7)});
+  const row = toRow({calories:estimateCalories(w.type, w.duration, w.km, bodyWeight()), ...w, id:newId()});
   if(signedInUser) putRow("workouts", row); else workouts.push(row);
   save();
 }
@@ -851,6 +868,7 @@ function startOptions(){
   return list;
 }
 function beginBuild(o = {}){
+  if(active && active.phase !== "build"){ alert("יש אימון פתוח. סיים או בטל אותו קודם."); return showPage("log"); }
   active = {phase:"build", category:o.category || "אימון כוח", title:o.title || "", exercises:(o.exercises||[]).map(liveExercise), notes:"", km:""};
   if(!active.exercises.length) active.exercises.push(liveExercise({}));
   keepActive(); showPage("log"); renderLive();
@@ -926,12 +944,89 @@ $("liveArea").addEventListener("click", e => {
   keepActive(); renderLive();
 });
 
+// ---------- calendar
+let calendarMonth = monthStart(), calendarDay = localDate(new Date()), lastToday = calendarDay;
+// Everything on a date: what was done, and what is planned (one-off plans, plus the weekly plan from today onward).
+// A plan counts as done when a workout of the same category was logged that day.
+function dayEntries(key){
+  const today = localDate(new Date()), d = new Date(key + "T00:00:00"), day = store.plan && store.plan.days[d.getDay()];
+  const done = workouts.filter(w => w.date === key), free = done.map(w => w.type);
+  const planned = store.planned.filter(p => p.date === key).map(p => ({...p, source:"one"}));
+  if(key >= today && day && day.title) planned.push({source:"week", date:key, title:day.title, notes:day.note, exercises:day.exercises, category:day.category || guessCategory(day.title + " " + day.tag)});
+  return {done, planned:planned.filter(p => { const i = free.indexOf(p.category); if(i < 0) return true; free.splice(i, 1); return false; })};
+}
+const mark = (name, full) => `<i class="${full?"full":""}" style="--c:${colorOf(name)}"></i>`;
+function renderCalendar(){
+  const today = localDate(new Date());
+  if(today !== lastToday){ if(calendarDay === lastToday) calendarDay = today; lastToday = today; }
+  $("calendarMonth").innerHTML = monthHTML(calendarMonth, d => { const key = localDate(d), x = dayEntries(key); return `<button data-date="${key}" class="cal${key===today?" now":""}${key===calendarDay?" picked":""}">${d.getDate()}<span class="dots">${x.done.slice(0,4).map(w=>mark(w.type,true)).join("")}${x.planned.slice(0,Math.max(0,4-x.done.length)).map(p=>mark(p.category)).join("")}</span></button>`; })
+    + `<p class="muted" style="font-size:12px;margin:14px 0 0"><i class="mark full" style="--c:var(--green)"></i> בוצע &nbsp; <i class="mark" style="--c:var(--green)"></i> מתוכנן</p>`;
+  const {done, planned} = dayEntries(calendarDay), past = calendarDay < today;
+  $("calendarDay").innerHTML = `<div class="card"><h2 style="margin:0">${new Date(calendarDay + "T00:00:00").toLocaleDateString("he-IL",{weekday:"long",day:"numeric",month:"long"})}</h2>
+    ${done.map(w=>`<div class="entry" style="--c:${colorOf(w.type)}"><b>${text(w.type)} ✓</b><small>${[w.notes && text(w.notes.split("\n")[0]), number(w.duration) && number(w.duration) + " דקות", number(w.km) && number(w.km) + " ק״מ", number(w.sets) && number(w.sets) + " סטים"].filter(Boolean).join(" · ")}</small></div>`).join("")}
+    ${planned.map((p,i)=>`<div class="entry" style="--c:${colorOf(p.category)}"><b>${text(p.title || p.category)}</b><small>${p.source==="week"?"מהתוכנית השבועית":past?"תוכנן ולא בוצע":"מתוכנן"} · ${text(p.category)}</small>${p.notes?`<small>${text(p.notes)}</small>`:""}${exercisesHTML(p.exercises)}
+      <div class="row">${calendarDay===today?`<button class="small" data-do="begin" data-i="${i}">התחלת אימון</button>`:""}${calendarDay<=today?`<button class="secondary small" data-do="mark" data-i="${i}">סימון כבוצע</button>`:""}${p.source==="one"?`<button class="secondary small" data-do="unplan" data-i="${i}">מחיקה</button>`:""}</div></div>`).join("")}
+    ${done.length||planned.length?"":`<p class="muted">אין אימונים ביום הזה.</p>`}
+    ${signedInUser?`<button class="full" data-do="plan" style="margin-top:12px">+ תכנון אימון ליום הזה</button>`:`<button class="full" data-do="login" style="margin-top:12px">התחבר כדי לתכנן אימונים</button>`}
+    ${calendarDay<=today?`<button class="secondary full" data-do="log" style="margin-top:10px">+ תיעוד אימון שכבר עשיתי</button>`:""}</div>`;
+  $("categoryCard").parentElement.querySelectorAll("#categoryForm input,#categoryForm button").forEach(x => { x.disabled = !signedInUser; });
+  if(!$("categoryList").contains(document.activeElement))
+    $("categoryList").innerHTML = (signedInUser ? "" : `<p class="muted" style="font-size:13px;margin-top:0">התחבר כדי לבחור צבעים ולהוסיף קטגוריות.</p>`) + categories().map((c,i)=>`<div class="category-row"><input type="color" data-i="${i}" value="${colorOf(c.name)}" aria-label="צבע: ${text(c.name)}"${signedInUser?"":" disabled"}><span>${text(c.name)}</span>${signedInUser && categories().length>1?`<button class="secondary" data-remove="${i}" aria-label="מחיקת ${text(c.name)}">✕</button>`:"<span></span>"}</div>`).join("");
+}
+$("calendarMonth").addEventListener("click", e => {
+  const b = e.target.closest("button"); if(!b) return;
+  if(b.dataset.month) calendarMonth.setMonth(calendarMonth.getMonth() + Number(b.dataset.month));
+  else { calendarDay = b.dataset.date; $("planForm").innerHTML = ""; }
+  renderCalendar();
+});
+$("calendarDay").addEventListener("click", e => {
+  const b = e.target.closest("[data-do]"); if(!b) return;
+  const act = b.dataset.do, p = dayEntries(calendarDay).planned[b.dataset.i];
+  if(act === "login") signInWithGoogle();
+  if(act === "begin") beginBuild(p);
+  if(act === "mark") addWorkout({type:p.category, date:calendarDay, notes:p.title});
+  if(act === "unplan" && confirm("למחוק את האימון המתוכנן?")){ dropRow("planned", p.id); save(); }
+  if(act === "log"){ showPage("log"); $("quickLog").open = true; $("date").value = calendarDay; $("quickLog").scrollIntoView(); }
+  if(act === "plan"){
+    $("planForm").innerHTML = `<form class="card"><label>קטגוריה</label><select data-f="category">${categoryOptions(categories()[0].name)}</select><label>שם האימון</label><input data-f="title" maxlength="60" placeholder="לדוגמה: ריצה עם ליאם"><label>הערה</label><input data-f="notes" maxlength="300"><label>תרגילים (לא חובה)</label><div data-exercises style="margin-top:7px"></div><button type="button" class="secondary small" data-do="add-ex">+ תרגיל</button><button class="full" type="submit" style="margin-top:16px">הוספה ללוח ✓</button><button type="button" class="secondary full" data-do="close" style="margin-top:10px">ביטול</button></form>`;
+    $("planForm").scrollIntoView({block:"center"});
+  }
+});
+$("planForm").addEventListener("click", e => {
+  const b = e.target.closest("[data-do]"); if(!b) return;
+  if(b.dataset.do === "add-ex") $("planForm").querySelector("[data-exercises]").insertAdjacentHTML("beforeend", exerciseRow());
+  if(b.dataset.do === "remove-ex"){ e.preventDefault(); b.closest(".ex-row").remove(); }
+  if(b.dataset.do === "close") $("planForm").innerHTML = "";
+});
+$("planForm").addEventListener("submit", e => {
+  e.preventDefault();
+  if(!signedInUser) return;
+  const v = (el,f) => el.querySelector(`[data-f="${f}"]`).value.trim(), form = e.target;
+  putRow("planned", {id:newId(), date:calendarDay, category:v(form,"category"), title:v(form,"title"), notes:v(form,"notes"), exercises:[...form.querySelectorAll(".ex-row")].map(x=>({name:v(x,"name"), amount:v(x,"amount")})).filter(x=>x.name)});
+  $("planForm").innerHTML = ""; save();
+});
+$("categoryList").addEventListener("change", e => {
+  if(!e.target.dataset.i) return;
+  const list = categories().map(c => ({...c})); list[e.target.dataset.i].color = e.target.value; e.target.blur(); saveSettings({categories:list});
+});
+$("categoryList").addEventListener("click", e => {
+  const b = e.target.closest("[data-remove]"); if(!b) return;
+  const c = categories()[b.dataset.remove]; b.blur();
+  if(confirm("למחוק את הקטגוריה " + c.name + "? אימונים קיימים יישארו.")) saveSettings({categories:categories().filter(x => x !== c)});
+});
+$("categoryForm").addEventListener("submit", e => {
+  e.preventDefault();
+  const name = $("newCategory").value.trim(); if(!name || !signedInUser) return;
+  if(categories().some(c => c.name === name)) return alert("כבר יש קטגוריה בשם הזה.");
+  $("newCategory").value = ""; $("newCategory").blur(); saveSettings({categories:[...categories(), {name, color:$("newColor").value}]});
+});
+
 const exerciseRow = (x={}) => `<div class="ex-row"><input data-f="name" maxlength="80" placeholder="תרגיל" aria-label="תרגיל" value="${text(x.name)}"><input data-f="amount" dir="ltr" style="text-align:center" maxlength="40" placeholder="3×10" aria-label="כמות" value="${text(x.amount)}"><button class="secondary" data-do="remove-ex" aria-label="מחיקת תרגיל">✕</button></div>`;
 const commonFields = (d, names) => `<label>${names[0]}</label><input data-f="title" maxlength="60" placeholder="${names[1]}" value="${text(d.title)}"><label>משך או תיאור קצר</label><input data-f="tag" maxlength="40" placeholder="לדוגמה: 30 דק׳" value="${text(d.tag)}"><label>הערה</label><input data-f="note" maxlength="300" value="${text(d.note)}"><label>תרגילים</label><div data-exercises style="margin-top:7px">${(d.exercises||[]).map(exerciseRow).join("")}</div><button class="secondary small" data-do="add-ex">+ תרגיל</button>`;
 const programHTML = (p={}) => `<div class="edit-day" data-program>${commonFields(p,["שם האימון","לדוגמה: חיזוק מפרקים"])}<div style="margin-top:14px"><label>נרשם בהיסטוריה בתור</label><select data-f="logType">${categoryOptions(p.logType||"אחר")}</select><label>משך בדקות</label><input data-f="minutes" type="number" min="0" max="1000" value="${p.minutes||""}"><button class="secondary small" data-do="remove-program">מחיקת האימון</button></div></div>`;
 function openPlanner(){
   const plan = store.plan || {days:[], programs:[]};
-  $("plannerDays").innerHTML = DAYS.map((name,i)=>{ const d = plan.days[i] || {}; return `<details class="edit-day" data-day><summary>${name} <span>${text(d.title) || "ריק"}</span></summary>${commonFields(d,["מה עושים ביום הזה","לדוגמה: ריצה קלה"])}</details>`; }).join("");
+  $("plannerDays").innerHTML = DAYS.map((name,i)=>{ const d = plan.days[i] || {}; return `<details class="edit-day" data-day><summary>${name} <span>${text(d.title) || "ריק"}</span></summary>${commonFields(d,["מה עושים ביום הזה","לדוגמה: ריצה קלה"])}<div style="margin-top:14px"><label>קטגוריה בלוח השנה</label><select data-f="category"><option value="">לפי שם האימון</option>${categoryOptions(d.category)}</select></div></details>`; }).join("");
   $("plannerPrograms").innerHTML = (plan.programs||[]).map(programHTML).join("");
   showPage("planner");
 }
@@ -947,7 +1042,7 @@ $("savePlan").addEventListener("click", () => {
   const field = (el,f) => { const i = [...el.querySelectorAll(`[data-f="${f}"]`)].find(x => !x.closest(".ex-row") || el.matches(".ex-row")); return i ? i.value.trim() : ""; };
   const read = el => ({title:field(el,"title"), tag:field(el,"tag"), note:field(el,"note"),
     exercises:[...el.querySelectorAll(".ex-row")].map(x=>({name:field(x,"name"), amount:field(x,"amount")})).filter(x=>x.name)});
-  const days = [...$("plannerDays").querySelectorAll("[data-day]")].map(read);
+  const days = [...$("plannerDays").querySelectorAll("[data-day]")].map(el => ({...read(el), category:field(el,"category")}));
   const programs = [...$("plannerPrograms").querySelectorAll("[data-program]")].map(el=>({...read(el), logType:field(el,"logType"), minutes:number(field(el,"minutes"))})).filter(p=>p.title || p.exercises.length);
   programs.forEach(p => { p.title = p.title || "אימון נוסף"; });
   store.plan = {...store.plan, version:1, days, programs};
@@ -958,6 +1053,7 @@ $("savePlan").addEventListener("click", () => {
 function render() {
 
   renderPlan();
+  renderCalendar();
   const chosen = $("type").value; $("type").innerHTML = categoryOptions(chosen);
   // The live workout is redrawn only when the account changes, so a background sync never disturbs typing.
   if(liveShownFor !== activeKey()){ liveShownFor = activeKey(); active = readJSON(activeKey(), null); renderLive(); }
