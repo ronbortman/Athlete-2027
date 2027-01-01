@@ -232,6 +232,7 @@ nav button.active {color:var(--green)}
 .month button{padding:0;min-width:0;height:46px;border-radius:10px;background:var(--panel2);color:var(--text);font-size:14px;font-weight:600;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
 .month button small{font-size:10px;font-weight:400;color:var(--muted)}.month button:disabled{opacity:.45;cursor:default}
 .month button.done{background:var(--green);color:#fff}.month button.done small{color:#f5e9dc}.month button.now{box-shadow:0 0 0 2px var(--panel),0 0 0 4px var(--green)}
+.member{display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--line)}.member:last-of-type{border:0}.member .tick{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;border:2px solid var(--line);color:transparent;flex:none}.member.in .tick{background:var(--green);border-color:var(--green);color:#fff}.member small{display:block;color:var(--muted);margin-top:4px}.member button{padding:8px 11px}
 .month button.cal{height:52px;justify-content:flex-start;padding-top:8px;background:transparent;border:1px solid var(--line)}.month button.cal.picked{background:var(--panel2);border-color:var(--green)}
 .dots{display:flex;gap:3px;justify-content:center;flex-wrap:wrap}.dots i,.mark{width:9px;height:9px;border-radius:50%;border:2px solid var(--c);display:inline-block}.dots i.full,.mark.full{background:var(--c)}
 .category-row{display:grid;grid-template-columns:48px 1fr auto;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}.category-row:last-child{border:0}.category-row input{margin:0}.category-row input[type=color]{height:42px;padding:4px}.category-row button{padding:11px 14px}
@@ -446,6 +447,15 @@ button.small{padding:9px 13px;font-size:13px}
 <section id="challenge" class="page">
 <h1>אתגר 365</h1><p>כל יום שכיבת סמיכה אחת יותר. מתחילים באחת ב־1 בינואר ומסיימים ב־365.</p>
 <div id="challengeArea"></div>
+<div id="groupSection" style="display:none">
+<div class="section"><h2>החבר׳ה באתגר</h2></div>
+<div id="groupArea"></div>
+<details class="card" id="groupJoin"><summary style="font-weight:700;cursor:pointer">הצטרפות עם קוד</summary>
+<form id="joinForm" style="margin-top:14px"><label>קוד הזמנה</label><input id="joinCode" maxlength="12" autocapitalize="characters" autocomplete="off" dir="ltr" required><label>השם שהחברים יראו</label><input id="joinName" maxlength="30" required><button class="full" type="submit">הצטרפות לקבוצה</button></form></details>
+<details class="card" id="groupCreate"><summary style="font-weight:700;cursor:pointer">פתיחת קבוצה חדשה</summary>
+<form id="createForm" style="margin-top:14px"><label>שם הקבוצה</label><input id="createGroup" maxlength="40" placeholder="לדוגמה: החבר׳ה" required><label>השם שהחברים יראו</label><input id="createName" maxlength="30" required><button class="full" type="submit">פתיחת קבוצה</button></form></details>
+<p class="muted" style="font-size:12px;line-height:1.5">חברי הקבוצה רואים רק את השם שבחרת ואת ימי האתגר שסימנת. לא את האימייל, התוכנית, האימונים או משקל הגוף.</p>
+</div>
 </section>
 <section id="calendar" class="page">
 <h1>לוח שנה</h1><p>מה מתוכנן ומה כבר עשית.</p>
@@ -552,7 +562,7 @@ const LAST_USER = "athlete2027_last_user";
 const userKey = id => "athlete2027_user_" + id;
 const readJSON = (key, fallback) => { try { return JSON.parse(localStorage.getItem(key)) || fallback; } catch(e) { return fallback; } };
 const guestKey = () => localStorage.getItem(OWNER) ? GUEST : KEY;
-const emptyStore = () => ({plan:null, planLoaded:false, planDirty:false, settings:null, settingsDirty:false, workouts:[], challenge_days:[], planned:[], pending:[]});
+const emptyStore = () => ({plan:null, planLoaded:false, planDirty:false, settings:null, settingsDirty:false, workouts:[], challenge_days:[], planned:[], groups:null, pending:[]});
 // Tables that hold one row per item. Every change waits in store.pending as {t:table, k:key, row} (row null = delete) until it reaches the cloud.
 const TABLES = {
   workouts:{key:"id", select:"id,type,date,km,lifted,reps,sets,duration,notes,details,calories", order:"created_at.asc,id.asc"},
@@ -587,6 +597,7 @@ function setUser(user){
     workouts = user ? store.workouts : readJSON(guestKey(), []);
     importHidden = false;
     $("planForm").innerHTML = "";
+    for(const id of ["joinCode","joinName","createGroup","createName"]) $(id).value = "";
     if($("planner").classList.contains("active")) showPage("home");
   }
   if(user) localStorage.setItem(LAST_USER, JSON.stringify(user)); else localStorage.removeItem(LAST_USER);
@@ -618,8 +629,8 @@ async function api(userId, path, options = {}){
   const token = await accessToken(userId);
   const r = await fetch(DATA_API + path, {...options, headers:{Authorization:"Bearer " + token, "Content-Type":"application/json", ...options.headers}});
   if(r.status === 401) jwt = null;
-  if(!r.ok) throw new Error("data " + r.status);
-  return r.status === 204 || options.method ? null : r.json();
+  if(!r.ok){ const info = await r.json().catch(() => ({})); throw Object.assign(new Error("data " + r.status), {reason:info.message}); }
+  return r.status === 204 || (options.method && !options.read) ? null : r.json();
 }
 const number = v => Math.max(0, Number(v) || 0);
 const toRow = w => ({id:String(w.id), type:String(w.type || "אחר").slice(0,60), date:/^\d{4}-\d\d-\d\d$/.test(w.date) ? w.date : localDate(new Date()),
@@ -680,10 +691,12 @@ async function runSync(){
     keepStore();
     $("syncStatus").textContent = unsynced(mine) ? "" : "הכול שמור בחשבון ✓";
     render();
+    loadGroups();
   } catch(e) {
     console.warn("sync:", e.message);
     if(!current()) return;
     $("syncStatus").textContent = unsynced(mine) ? "יש שינויים ששמורים בטלפון וטרם עלו לחשבון. ננסה שוב." : "לא הצלחנו להתעדכן מהחשבון כרגע.";
+    $("syncStatus").textContent += " (קוד: " + e.message + ")"; // lets a user report exactly what failed
     render();
   }
 }
@@ -755,18 +768,24 @@ const monthStart = (d = new Date()) => new Date(d.getFullYear(), d.getMonth(), 1
 
 // ---------- challenge 365: on day N of the year, N push-ups
 const dayOfYear = d => Math.round((new Date(d.getFullYear(), d.getMonth(), d.getDate()) - new Date(d.getFullYear(), 0, 1)) / 86400000) + 1;
+// Days in a row up to today. A day that is not over yet does not break the streak.
+function challengeStreak(done){
+  let n = 0;
+  const d = new Date(); d.setHours(0,0,0,0);
+  if(!done.has(localDate(d))) d.setDate(d.getDate() - 1);
+  for(; done.has(localDate(d)); d.setDate(d.getDate() - 1)) n++;
+  return n;
+}
 let challengeMonth = monthStart();
 function renderChallenge(){
   const area = $("challengeArea");
   if(!signedInUser){
-    area.innerHTML = `<div class="card"><b>האתגר נשמר בחשבון שלך</b><p class="muted" style="font-size:13px;line-height:1.5">התחבר כדי לסמן ימים ולראות את ההתקדמות שלך.</p><button class="full" data-do="login">המשך עם Google</button></div>`;
+    area.innerHTML = `<div class="card"><b>${localStorage.getItem(JOIN)?"הוזמנת לאתגר 365":"האתגר נשמר בחשבון שלך"}</b><p class="muted" style="font-size:13px;line-height:1.5">${localStorage.getItem(JOIN)?"התחבר עם Google כדי להצטרף לקבוצה.":"התחבר כדי לסמן ימים ולראות את ההתקדמות שלך."}</p><button class="full" data-do="login">המשך עם Google</button></div>`;
     return;
   }
   const now = new Date(), today = localDate(now), n = dayOfYear(now), year = now.getFullYear(), total = dayOfYear(new Date(year, 11, 31));
   const rows = store.challenge_days.filter(x => x.date.startsWith(year + "-") && x.date <= today), done = new Set(rows.map(x => x.date));
-  let streak = 0;
-  for(const d = new Date(year, now.getMonth(), now.getDate() - (done.has(today) ? 0 : 1)); done.has(localDate(d)); d.setDate(d.getDate() - 1)) streak++;
-  const missing = n - done.size - (done.has(today) ? 0 : 1);
+  const streak = challengeStreak(done), missing = n - done.size - (done.has(today) ? 0 : 1);
   area.innerHTML = `<div class="card hero"><small>יום ${n} מתוך ${total}</small><strong>${n}</strong><small>${n === 1 ? "שכיבת סמיכה אחת היום" : "שכיבות סמיכה היום"}</small><div class="progress"><span style="width:${n/total*100}%"></span></div>
       <button class="full" data-date="${today}">${done.has(today) ? "בוצע היום ✓" : n === 1 ? "עשיתי אחת ✓" : "עשיתי " + n + " ✓"}</button></div>
     <div class="metric-grid"><div class="metric"><small>ימים שהושלמו</small><strong>${done.size}</strong></div><div class="metric"><small>סה״כ שכיבות סמיכה</small><strong>${rows.reduce((a,x)=>a+x.reps,0).toLocaleString("he-IL")}</strong></div>
@@ -774,6 +793,76 @@ function renderChallenge(){
     <div class="card" style="margin-top:15px">${monthHTML(challengeMonth, d => { const key = localDate(d); return `<button data-date="${key}" class="${done.has(key)?"done":""}${key===today?" now":""}"${key>today||d.getFullYear()!==year?" disabled":""}>${d.getDate()}<small>${dayOfYear(d)}</small></button>`; })}
       <p class="muted" style="font-size:12px;line-height:1.5;margin-bottom:0">המספר הקטן הוא כמות שכיבות הסמיכה של אותו יום. לחיצה על יום שעבר מסמנת אותו.</p></div>`;
 }
+// ---------- challenge groups
+const JOIN = "athlete2027_join";
+const rpc = (name, args) => api(signedInUser.id, "/rpc/" + name, {method:"POST", body:JSON.stringify(args)});
+const GROUP_ERRORS = {bad_code:"לא מצאנו קבוצה עם הקוד הזה.", group_full:"הקבוצה מלאה.", too_many_groups:"אפשר להיות בעד 10 קבוצות."};
+async function loadGroups(){
+  const user = signedInUser, mine = store;
+  if(!user) return;
+  try {
+    const groups = await api(user.id, "/rpc/challenge_board", {method:"POST", read:true, body:JSON.stringify({p_year:new Date().getFullYear()})});
+    if(!signedInUser || signedInUser.id !== user.id || store !== mine) return;
+    mine.groups = groups; keepStore(); renderGroups();
+  } catch(e) { console.warn("groups:", e.message); }
+}
+async function groupAction(name, args, button){
+  button.disabled = true;
+  try { await rpc(name, args); await loadGroups(); return true; }
+  catch(e) { alert(GROUP_ERRORS[e.reason] || "הפעולה לא הצליחה. בדוק את החיבור ונסה שוב."); return false; }
+  finally { button.disabled = false; }
+}
+function renderGroups(){
+  $("groupSection").style.display = signedInUser ? "block" : "none";
+  if(!signedInUser){ $("groupArea").innerHTML = ""; return; }
+  const today = localDate(new Date()), groups = store.groups || [];
+  for(const id of ["joinName","createName"]) if(!$(id).value && document.activeElement !== $(id)) $(id).value = (signedInUser.name || "").slice(0,30);
+  const code = localStorage.getItem(JOIN);
+  if(code && !$("joinCode").value){ $("joinCode").value = code; $("groupJoin").open = true; }
+  $("groupArea").innerHTML = groups.map((g,i) => {
+    // My own row comes from this phone, so a mark shows at once.
+    const members = g.members.map(m => { const dates = (m.me ? store.challenge_days.map(x => x.date) : m.dates).filter(d => d.startsWith(today.slice(0,5)) && d <= today), done = new Set(dates); return {...m, done, in:done.has(today), streak:challengeStreak(done), reps:dates.reduce((n,d)=>n+dayOfYear(new Date(d + "T00:00:00")),0)}; })
+      .sort((a,b) => b.done.size - a.done.size || b.streak - a.streak || a.name.localeCompare(b.name,"he"));
+    return `<div class="card" data-group="${i}"><div class="row"><h2 style="margin:0">${text(g.name)}</h2><span class="badge">${members.filter(m=>m.in).length} מתוך ${members.length} סימנו היום</span></div>
+      <div style="margin-top:8px">${members.map(m=>`<div class="member${m.in?" in":""}"><span class="tick" aria-label="${m.in?"סימן היום":"עוד לא היום"}">✓</span><div style="flex:1;min-width:0"><b>${text(m.name)}${m.me?" (אני)":""}</b><small>${m.done.size} ימים · רצף ${m.streak} · ${m.reps.toLocaleString("he-IL")} שכיבות סמיכה</small></div>${g.owner && !m.me?`<button class="secondary" data-do="remove" data-member="${text(m.id)}" aria-label="הסרת ${text(m.name)}">✕</button>`:""}</div>`).join("")}</div>
+      <button class="full" data-do="invite" style="margin-top:12px">הזמנת חברים · קוד <bdi dir="ltr">${text(g.code)}</bdi></button>
+      <button class="secondary full" data-do="leave" style="margin-top:10px">עזיבת הקבוצה</button></div>`;
+  }).join("") || `<div class="card"><b>עושים את האתגר ביחד</b><p class="muted" style="font-size:13px;line-height:1.5;margin-bottom:0">פתח קבוצה ושלח לחברים את הקוד, או הצטרף עם קוד שקיבלת.</p></div>`;
+}
+$("groupArea").addEventListener("click", async e => {
+  const b = e.target.closest("[data-do]"); if(!b) return;
+  const g = store.groups[b.closest("[data-group]").dataset.group];
+  if(b.dataset.do === "remove" && confirm("להסיר את החבר הזה? קוד ההזמנה יוחלף כדי שלא יוכל לחזור איתו.")) groupAction("challenge_remove", {p_member:b.dataset.member}, b);
+  if(b.dataset.do === "leave" && confirm("לעזוב את הקבוצה? הימים שסימנת יישארו אצלך.")) groupAction("challenge_remove", {p_member:g.members.find(m => m.me).id}, b);
+  if(b.dataset.do === "invite"){
+    const url = window.location.origin + window.location.pathname + "?join=" + g.code;
+    const message = "בוא לאתגר 365: כל יום שכיבת סמיכה אחת יותר. קוד ההזמנה: " + g.code;
+    try {
+      if(navigator.share) await navigator.share({title:"אתגר 365", text:message, url});
+      else { await navigator.clipboard.writeText(message + "\n" + url); alert("ההזמנה הועתקה. אפשר להדביק אותה בהודעה."); }
+    } catch(err) { if(err.name !== "AbortError") alert("קוד ההזמנה: " + g.code); }
+  }
+});
+$("joinForm").addEventListener("submit", async e => {
+  e.preventDefault();
+  if(await groupAction("challenge_join", {p_code:$("joinCode").value, p_display:$("joinName").value}, e.submitter || e.target.querySelector("button"))){
+    localStorage.removeItem(JOIN); $("joinCode").value = ""; $("groupJoin").open = false; $("groupArea").scrollIntoView();
+  }
+});
+$("createForm").addEventListener("submit", async e => {
+  e.preventDefault();
+  if(await groupAction("challenge_create", {p_name:$("createGroup").value, p_display:$("createName").value}, e.submitter || e.target.querySelector("button"))){
+    $("createGroup").value = ""; $("groupCreate").open = false; $("groupArea").scrollIntoView();
+  }
+});
+// An invite link opens the challenge. The code waits through the Google sign-in, and joining still needs a tap.
+function readInvite(){
+  const page = new URL(window.location.href), code = page.searchParams.get("join");
+  if(code && /^[A-Za-z0-9]{4,12}$/.test(code)) localStorage.setItem(JOIN, code.toUpperCase());
+  if(code !== null){ page.searchParams.delete("join"); history.replaceState(history.state, "", page.href); }
+  if(localStorage.getItem(JOIN)) showPage("challenge");
+}
+
 $("challengeArea").addEventListener("click", e => {
   const b = e.target.closest("button"); if(!b) return;
   if(b.dataset.do === "login") return signInWithGoogle();
@@ -1080,6 +1169,7 @@ $("historySets").textContent = sets.toLocaleString("he-IL");
 $("historyCalories").textContent = workouts.reduce((n,w)=>n+number(w.calories),0).toLocaleString("he-IL");
 $("jointTotal").textContent = workouts.filter(w=>w.type==="אימון מפרקים").length;
 renderChallenge();
+renderGroups();
 
   $("progress").style.width = Math.min(workouts.length/100*100,100)+"%";
 
@@ -1215,6 +1305,7 @@ function exportData() {
 
 // Show the last account's saved copy right away; refreshAuth confirms the session or signs out.
 setUser(readJSON(LAST_USER, null));
+readInvite();
 refreshAuth();
 
 </script>
