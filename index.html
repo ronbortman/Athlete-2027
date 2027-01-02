@@ -262,6 +262,9 @@ b,summary{font-weight:700}strong{font-weight:600}button{font-weight:700;font-siz
 .badge,.plan-tag{font-weight:600;font-size:11px}.month button small{font-family:"EB Garamond",Georgia,serif;font-size:12px}
 nav{padding-left:2px;padding-right:2px}nav button{letter-spacing:0;padding-inline:1px}.nav-label{font-size:10px}
 @media(max-width:370px){.nav-label{font-size:9px}}
+.sheet{width:100%;max-width:520px;max-height:100%;height:100%;margin:0 auto;border:0;padding:calc(16px + env(safe-area-inset-top)) 18px calc(16px + env(safe-area-inset-bottom));background:var(--bg);color:var(--text)}
+.sheet[open]{display:flex;flex-direction:column;gap:12px}.sheet::backdrop{background:var(--bg)}.sheet h2,.sheet input{margin:0}
+.sheet .preview{flex:1;min-height:180px;display:grid;place-items:center}.sheet img{position:absolute;max-width:100%;max-height:100%;border-radius:14px;box-shadow:0 4px 22px rgba(41,34,29,.18)}.sheet .preview{position:relative}.sheet [hidden]{display:none}
 </style>
 
 </head>
@@ -492,6 +495,12 @@ nav{padding-left:2px;padding-right:2px}nav button{letter-spacing:0;padding-inlin
 <button class="secondary full" id="cancelPlan" style="margin-top:10px">Cancel</button>
 </section>
 </main>
+<dialog id="shareSheet" class="sheet" aria-labelledby="shareHeading">
+<div class="row"><h2 id="shareHeading">Share workout</h2><button class="secondary small" id="shareClose">Close</button></div>
+<div class="preview"><span class="muted" id="shareStatus" role="status"></span><img id="shareImage" alt="Workout summary image" hidden></div>
+<div><label for="shareTitle">Title on the image</label><input id="shareTitle" maxlength="60" style="margin-top:5px"></div>
+<button class="full" id="shareSend" disabled>Share image</button>
+</dialog>
 <nav>
 
   <button class="active" data-page="home" onclick="showPage('home')">⌂<br><span class="nav-label">Home</span></button>
@@ -766,6 +775,7 @@ function addWorkout(w) {
   const row = toRow({calories:estimateCalories(w.type, w.duration, w.km, bodyWeight()), ...w, id:newId()});
   if(signedInUser) putRow("workouts", row); else workouts.push(row);
   save();
+  return row;
 }
 
 function save() {
@@ -1006,7 +1016,7 @@ function renderLive(){
     const t = liveTotals(active);
     area.innerHTML = `<h1>Workout summary</h1><p>${own(active.title || label(active.category))}</p><div class="metric-grid"><div class="metric"><small>Kg lifted</small><strong>${Math.round(t.lifted).toLocaleString("en-US")}</strong></div><div class="metric"><small>Reps</small><strong>${t.reps.toLocaleString("en-US")}</strong></div><div class="metric"><small>Sets</small><strong>${t.sets}</strong></div><div class="metric"><small>Calories (estimate)</small><strong id="liveCalories"></strong></div></div>
       <div class="card" style="margin-top:15px"><label>Duration in minutes</label><input data-f="minutes" type="number" inputmode="numeric" min="0" value="${text(active.minutes)}"><label>Distance in km (if relevant)</label><input data-f="km" type="number" inputmode="decimal" min="0" step="0.01" value="${text(active.km)}"><label>Your body weight in kg, for the calorie estimate</label><input data-f="body" type="number" inputmode="decimal" min="0" step="0.1" value="${text(active.body || bodyWeight() || "")}"><label>Notes</label><textarea data-f="notes" maxlength="4800" placeholder="How did it feel?">${text(active.notes)}</textarea><p class="muted" style="font-size:15px;margin:0">Calories are an estimate based on workout type, time and body weight.</p></div>
-      <button class="full" data-do="save">Save workout ✓</button><button class="secondary full" data-do="back" style="margin:10px 0 18px">Back to workout</button>`;
+      <button class="full" data-do="save">Save workout ✓</button><button class="secondary full" data-do="save-share" style="margin-top:10px">Save and share image</button><button class="secondary full" data-do="back" style="margin:10px 0 18px">Back to workout</button>`;
     updateFinish();
   }
 }
@@ -1047,15 +1057,150 @@ $("liveArea").addEventListener("click", e => {
   if(act === "discard"){ if(active.phase === "live" && !confirm("Cancel this workout? The sets you logged will be deleted.")) return; active = null; }
   if(act === "finish"){ active.phase = "finish"; active.minutes = Math.max(1, Math.round((Date.now() - active.startedAt) / 60000)); window.scrollTo(0,0); }
   if(act === "back") active.phase = "live";
-  if(act === "save"){
+  if(act === "save" || act === "save-share"){
     const a = active, t = liveTotals(a), body = number(a.body);
     const details = a.exercises.filter(x => x.sets.length).map(x => ({name:x.name, amount:x.amount, unit:x.unit, sets:x.sets.map(t => ({reps:number(t.reps), weight:number(t.weight)}))}));
     const row = {type:a.category, date:a.date, duration:a.minutes, km:a.km, ...t, calories:activeCalories(), details, notes:[a.title, a.notes.trim()].filter(Boolean).join("\n")};
-    active = null; keepActive(); addWorkout(row);
+    active = null; keepActive(); const saved = addWorkout(row);
     if(signedInUser && body && body !== bodyWeight()) saveSettings({bodyWeight:body});
-    renderLive(); return showPage("history");
+    renderLive(); showPage("history");
+    if(act === "save-share") openShare(saved, a.title);
+    return;
   }
   keepActive(); renderLive();
+});
+
+// ---------- share a workout as an image, drawn on this phone; nothing is uploaded
+// Only the title, date, numbers and exercises go on the image. Notes and body weight stay private.
+const plainNumber = n => (Math.round(n * 100) / 100).toLocaleString("en-US");
+// Notes may hold a private remark, so their first line becomes a title only when it is the name of a known workout.
+function shareTitleFor(w){
+  const first = String(w.notes || "").split("\n")[0].trim(), plan = store.plan || {};
+  return first && [...(plan.days || []), ...(plan.programs || []), ...store.planned].some(x => x.title === first) ? first : label(w.type);
+}
+// "3×10 · 60 kg" when all sets match, "10, 8, 6 · 50–60 kg" when they do not.
+function setsSummary(x){
+  const reps = x.sets.map(t => number(t.reps)), kg = x.sets.map(t => number(t.weight)), low = Math.min(...kg), high = Math.max(...kg);
+  const same = reps.every(n => n === reps[0]);
+  const amount = same ? reps.length + "×" + reps[0] : reps.length > 6 ? reps.length + " sets" : reps.join(", ");
+  return amount + (x.unit === "sec" ? " sec" : "") + (high ? " · " + (low === high ? "" : plainNumber(low) + "–") + plainNumber(high) + " kg" : "");
+}
+function shareStats(w){
+  const km = number(w.km), min = number(w.duration), list = [];
+  const lifted = number(w.lifted), pace = km && min && !lifted ? Math.round(min * 60 / km) : 0;
+  if(lifted) list.push([Math.round(lifted).toLocaleString("en-US"), "Kg lifted"]);
+  if(km) list.push([plainNumber(km), km === 1 ? "Kilometer" : "Kilometers"]);
+  if(number(w.reps)) list.push([plainNumber(number(w.reps)), number(w.reps) === 1 ? "Rep" : "Reps"]);
+  if(min) list.push([plainNumber(min), min === 1 ? "Minute" : "Minutes"]);
+  if(number(w.sets)) list.push([plainNumber(number(w.sets)), number(w.sets) === 1 ? "Set" : "Sets"]);
+  if(pace) list.push([Math.floor(pace / 60) + ":" + String(pace % 60).padStart(2, "0"), "Min per km"]);
+  if(number(w.calories)) list.push(["~" + number(w.calories).toLocaleString("en-US"), "Calories (est.)"]);
+  return list;
+}
+const loadImage = src => new Promise(done => { const i = new Image(); i.onload = () => done(i); i.onerror = () => done(null); i.src = src; });
+async function drawShare(w, title){
+  const [logo] = await Promise.all([loadImage("./icon.svg?v=2"), ...["600 40px Cinzel","800 40px Cinzel","500 40px 'EB Garamond'"].map(f => document.fonts.load(f, "Aa1").catch(() => {}))]);
+  const W = 1080, M = 72, inner = W - 2 * M, roman = '"Cinzel","EB Garamond",Georgia,serif', reading = '"EB Garamond",Georgia,serif';
+  const stats = shareStats(w), hero = stats.shift(), tiles = stats.slice(0, 6), cols = tiles.length === 4 ? 2 : Math.min(3, tiles.length) || 1, tileRows = Math.ceil(tiles.length / cols);
+  const all = (w.details || []).filter(x => x.sets && x.sets.length), room = tileRows > 1 ? 6 : 8, shown = all.length > room ? all.slice(0, room - 1) : all, more = all.length - shown.length;
+  const c = document.createElement("canvas"), g = c.getContext("2d");
+  const font = (weight, size, family) => { g.font = weight + " " + size + "px " + family; };
+  const fits = (v, max) => g.measureText(v).width <= max;
+  const cut = (v, max) => { if(fits(v, max)) return v; const a = [...v]; while(a.length && !fits(a.join("") + "…", max)) a.pop(); return a.join("").trimEnd() + "…"; };
+  // Names can be in Hebrew: each text gets its own reading direction, whatever side it is aligned to.
+  const write = (v, x, y, color, align = "left") => { g.fillStyle = color; g.textAlign = align; g.direction = /^[^A-Za-z\u0590-\u08ff]*[\u0590-\u08ff]/.test(v) ? "rtl" : "ltr"; g.fillText(v, x, y); };
+  const box = (x, y, w, h, r, fill, line) => { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); g.fillStyle = fill; g.fill(); if(line){ g.strokeStyle = line; g.lineWidth = 2; g.stroke(); } };
+  // Title: up to two lines
+  const titleSize = 68, lines = [];
+  font(600, titleSize, roman);
+  let rest = title.trim().split(/\s+/);
+  while(rest.length && lines.length < 2){
+    let n = 1;
+    if(lines.length === 1) n = rest.length; else while(n < rest.length && fits(rest.slice(0, n + 1).join(" "), inner)) n++;
+    lines.push(cut(rest.splice(0, n).join(" "), inner));
+  }
+  const tileH = 158, gap = 20, rowH = 76, titleH = lines.length * 82, listRows = shown.length + (more ? 1 : 0);
+  const below = (tileRows ? tileRows * (tileH + gap) : 0) + (listRows ? listRows * rowH + 48 + gap : 0);
+  const top = 72 + 112 + 62 + 44 + titleH + 36; // logo row, date, title
+  const H = Math.max(1350, top + 330 + gap + below + 52), heroH = H - 52 - below - gap - top;
+  c.width = W; c.height = H;
+  g.textBaseline = "alphabetic";
+  g.fillStyle = "#f5f1eb"; g.fillRect(0, 0, W, H);
+  if(logo) g.drawImage(logo, M, 72, 112, 112);
+  font(800, 46, roman); g.fillStyle = "#29221d";
+  const nameX = M + (logo ? 138 : 0);
+  write("ATHLETE ", nameX, 144, "#29221d"); write("2027", nameX + g.measureText("ATHLETE ").width, 144, "#8b5e3c");
+  let y = 72 + 112 + 62;
+  font(500, 38, reading);
+  write(new Date(w.date + "T00:00:00").toLocaleDateString("en-GB", {weekday:"long", day:"numeric", month:"long", year:"numeric"}), M, y + 24, "#82766b");
+  y += 44;
+  font(600, titleSize, roman);
+  for(const line of lines){ y += 82; write(line, M, y - 8, "#29221d"); }
+  y = top;
+  const shade = g.createLinearGradient(M, y, M + inner, y + heroH); shade.addColorStop(0, "#765038"); shade.addColorStop(1, "#a77a55");
+  box(M, y, inner, heroH, 40, shade);
+  const mid = y + heroH / 2;
+  if(hero){
+    let size = 210; do { font(600, size, roman); size -= 10; } while(!fits(hero[0], inner - 100));
+    write(hero[0], W / 2, mid + 42, "#fffaf3", "center");
+    font(500, 46, reading); write(hero[1], W / 2, mid + 116, "#f5e9dc", "center");
+  } else { font(600, 76, roman); write("Workout complete", W / 2, mid + 26, "#fffaf3", "center"); }
+  y += heroH + gap;
+  tiles.forEach(([value, name], i) => {
+    const row = Math.floor(i / cols), inRow = Math.min(cols, tiles.length - row * cols), width = (inner - gap * (inRow - 1)) / inRow, x = M + (i % cols) * (width + gap), ty = y + row * (tileH + gap);
+    box(x, ty, width, tileH, 28, "#ffffff", "#ded3c7");
+    let size = 66; do { font(600, size, roman); size -= 4; } while(!fits(value, width - 30));
+    write(value, x + width / 2, ty + 82, "#29221d", "center");
+    font(500, 34, reading); write(name, x + width / 2, ty + 128, "#82766b", "center");
+  });
+  y += tileRows * (tileH + gap);
+  if(listRows){
+    box(M, y, inner, listRows * rowH + 48, 28, "#ffffff", "#ded3c7");
+    shown.forEach((x, i) => {
+      const base = y + 24 + i * rowH + 50, sum = setsSummary(x);
+      font(600, 38, reading); const right = g.measureText(sum).width; write(sum, W - M - 36, base, "#8b5e3c", "right");
+      font(500, 40, reading); write(cut(x.name, inner - 72 - right - 30), M + 36, base, "#29221d");
+      if(i < listRows - 1){ g.fillStyle = "#eee7de"; g.fillRect(M + 36, y + 24 + (i + 1) * rowH, inner - 72, 2); }
+    });
+    if(more){ font(500, 38, reading); write("+ " + more + " more exercises", M + 36, y + 24 + shown.length * rowH + 50, "#82766b"); }
+  }
+  return new Promise((done, fail) => c.toBlob(b => b ? done(b) : fail(new Error("no image")), "image/png"));
+}
+let shareFile = null, shareWorkout = null, shareTurn = 0, shareTimer;
+function clearShare(){
+  shareTurn++; clearTimeout(shareTimer); shareFile = null; $("shareSend").disabled = true;
+}
+// The image is ready before the tap on Share, because iPhone opens the share menu only directly from a tap.
+async function updateShare(){
+  clearShare();
+  const turn = shareTurn, w = shareWorkout;
+  try {
+    const blob = await drawShare(w, $("shareTitle").value.trim() || label(w.type));
+    if(turn !== shareTurn) return;
+    shareFile = new File([blob], "athlete-2027-" + w.date + ".png", {type:"image/png"});
+    URL.revokeObjectURL($("shareImage").src);
+    $("shareImage").src = URL.createObjectURL(blob); $("shareImage").hidden = false;
+    $("shareStatus").textContent = ""; $("shareSend").disabled = false;
+  } catch(e) { if(turn === shareTurn){ $("shareImage").hidden = true; $("shareStatus").textContent = "We could not create the image. Close and try again."; } }
+}
+function openShare(w, title){
+  if(!w) return;
+  shareWorkout = w; $("shareTitle").value = (title || shareTitleFor(w)).slice(0, 60);
+  $("shareImage").hidden = true; $("shareStatus").textContent = "Creating your image...";
+  $("shareSheet").showModal(); $("shareClose").focus(); updateShare();
+}
+$("shareTitle").addEventListener("input", () => { clearShare(); shareTimer = setTimeout(updateShare, 300); });
+$("shareClose").addEventListener("click", () => $("shareSheet").close());
+$("shareSheet").addEventListener("close", clearShare);
+$("shareSend").addEventListener("click", async () => {
+  const file = shareFile; if(!file) return;
+  if(navigator.canShare && navigator.canShare({files:[file]})){
+    try { await navigator.share({files:[file]}); }
+    catch(e) { if(e.name !== "AbortError") alert("Sharing did not open. Press and hold the image to save it."); }
+    return;
+  }
+  const a = document.createElement("a"), url = URL.createObjectURL(file);
+  a.href = url; a.download = file.name; a.click(); setTimeout(() => URL.revokeObjectURL(url), 10000);
 });
 
 // ---------- calendar
@@ -1077,7 +1222,7 @@ function renderCalendar(){
     + `<p class="muted" style="font-size:15px;margin:14px 0 0"><i class="mark full" style="--c:var(--green)"></i> Done &nbsp; <i class="mark" style="--c:var(--green)"></i> Planned</p>`;
   const {done, planned} = dayEntries(calendarDay), past = calendarDay < today;
   $("calendarDay").innerHTML = `<div class="card"><h2 style="margin:0">${new Date(calendarDay + "T00:00:00").toLocaleDateString("en-GB",{weekday:"long",day:"numeric",month:"long"})}</h2>
-    ${done.map(w=>`<div class="entry" style="--c:${colorOf(w.type)}"><b>${own(label(w.type))} ✓</b><small>${[w.notes && own(w.notes.split("\n")[0]), number(w.duration) && number(w.duration) + " min", number(w.km) && number(w.km) + " km", number(w.sets) && count(number(w.sets), "set")].filter(Boolean).join(" · ")}</small></div>`).join("")}
+    ${done.map(w=>`<div class="entry" style="--c:${colorOf(w.type)}"><b>${own(label(w.type))} ✓</b><small>${[w.notes && own(w.notes.split("\n")[0]), number(w.duration) && number(w.duration) + " min", number(w.km) && number(w.km) + " km", number(w.sets) && count(number(w.sets), "set")].filter(Boolean).join(" · ")}</small><div class="row"><button class="secondary small" data-do="share" data-id="${text(w.id)}">Share image</button></div></div>`).join("")}
     ${planned.map((p,i)=>`<div class="entry" style="--c:${colorOf(p.category)}"><b>${own(p.title || label(p.category))}</b><small>${p.source==="week"?"From your weekly plan":past?"Planned, not done":"Planned"} · ${own(label(p.category))}</small>${p.notes?`<small>${own(p.notes)}</small>`:""}${exercisesHTML(p.exercises)}
       <div class="row">${calendarDay===today?`<button class="small" data-do="begin" data-i="${i}">Start workout</button>`:""}${calendarDay<=today?`<button class="secondary small" data-do="mark" data-i="${i}">Mark as done</button>`:""}${p.source==="one"?`<button class="secondary small" data-do="unplan" data-i="${i}">Delete</button>`:""}</div></div>`).join("")}
     ${done.length||planned.length?"":`<p class="muted">No workouts on this day.</p>`}
@@ -1097,6 +1242,7 @@ $("calendarDay").addEventListener("click", e => {
   const b = e.target.closest("[data-do]"); if(!b) return;
   const act = b.dataset.do, p = dayEntries(calendarDay).planned[b.dataset.i];
   if(act === "login") signInWithGoogle();
+  if(act === "share") openShare(workouts.find(w => w.id === b.dataset.id));
   if(act === "begin") beginBuild(p);
   if(act === "mark") addWorkout({type:p.category, date:calendarDay, notes:p.title});
   if(act === "unplan" && confirm("Delete this planned workout?")){ dropRow("planned", p.id); save(); }
@@ -1252,6 +1398,8 @@ renderGroups();
 
           ${w.notes?`<small>${own(w.notes)}</small>`:""}
 
+          <button class="secondary small" data-share="${escapeHTML(w.id)}" style="margin-top:10px">Share image</button>
+
         </div>
 
         <button class="secondary" data-delete="${escapeHTML(w.id)}" aria-label="Delete workout">✕</button>
@@ -1298,7 +1446,7 @@ duration:$("duration").value,
 
 });
 
-$("historyList").addEventListener("click", e => { const b = e.target.closest("[data-delete]"); if(b) deleteWorkout(b.dataset.delete); });
+$("historyList").addEventListener("click", e => { const b = e.target.closest("[data-delete]"); if(b) deleteWorkout(b.dataset.delete); const s = e.target.closest("[data-share]"); if(s) openShare(workouts.find(w => w.id === s.dataset.share)); });
 $("importButton").addEventListener("click", importGuestWorkouts);
 $("importLater").addEventListener("click", () => { importHidden = true; render(); });
 function deleteWorkout(id) {
