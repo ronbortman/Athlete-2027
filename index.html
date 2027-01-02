@@ -251,8 +251,8 @@ button.small{padding:9px 13px;font-size:13px}
 .ex-row{display:grid;grid-template-columns:1fr 108px 44px;gap:7px;margin-bottom:8px}.ex-row input{margin:0;padding:11px;min-width:0}.ex-row button{padding:0}
 @media(max-width:370px){nav button{padding:7px 5px;font-size:11px}}
 /* Cinzel skips the digits: its 1 looks like the numeral I, so regular numbers come from EB Garamond. */
-/* Roman lettering: Cinzel (inscription capitals) for titles, buttons and Roman numerals, EB Garamond for reading text. */
-h1,h2,b,strong,button,summary,.logo,.badge,.plan-tag,.roman,.month .dow{font-family:"Cinzel","EB Garamond",Georgia,serif}
+/* Roman lettering: Cinzel (inscription capitals) for titles and buttons, EB Garamond for reading text. */
+h1,h2,b,strong,button,summary,.logo,.badge,.plan-tag,.month .dow{font-family:"Cinzel","EB Garamond",Georgia,serif}
 input,select,textarea{font-family:inherit;font-size:17px;unicode-bidi:plaintext}
 h1{font-size:26px;font-weight:600;letter-spacing:.5px;line-height:1.25}h2{font-weight:600;letter-spacing:.5px}
 b,summary{font-weight:700}strong{font-weight:600}button{font-weight:700;font-size:14px;letter-spacing:.4px}
@@ -274,7 +274,7 @@ nav{padding-left:2px;padding-right:2px}nav button{letter-spacing:0;padding-inlin
 
     <div class="logo">ATHLETE <span>2027</span></div>
 
-    <div class="sub">MMXXVII · Build yourself. Every day.</div>
+    <div class="sub">Build yourself. Every day.</div>
 
   </div>
 
@@ -736,13 +736,6 @@ const $ = id => document.getElementById(id);
 
 const today = new Date();
 
-// Display helpers. Roman numerals are decorative: a regular number always appears beside them.
-function roman(n){
-  if(!Number.isInteger(n) || n < 1 || n > 3999) return String(n);
-  let out = "";
-  for(const [v, r] of [[1000,"M"],[900,"CM"],[500,"D"],[400,"CD"],[100,"C"],[90,"XC"],[50,"L"],[40,"XL"],[10,"X"],[9,"IX"],[5,"V"],[4,"IV"],[1,"I"]]) while(n >= v){ out += r; n -= v; }
-  return out;
-}
 const count = (n, one) => n.toLocaleString("en-US") + " " + one + (n === 1 ? "" : "s");
 
 // Calendar date on this device. toISOString() would give the UTC date, which is a day behind at midnight in Israel.
@@ -782,7 +775,7 @@ function save() {
 }
 
 // ---------- month grid, shared by the challenge and the calendar
-const monthName = d => d.toLocaleDateString("en-GB", {month:"long"}) + ` <span class="roman" aria-label="${d.getFullYear()}">${roman(d.getFullYear())}</span>`;
+const monthName = d => d.toLocaleDateString("en-GB", {month:"long"}) + " " + d.getFullYear();
 function monthHTML(first, cell){
   const count = new Date(first.getFullYear(), first.getMonth() + 1, 0).getDate();
   return `<div class="month-head"><button class="secondary" data-month="-1" aria-label="Previous month">‹</button><b>${monthName(first)}</b><button class="secondary" data-month="1" aria-label="Next month">›</button></div>
@@ -810,7 +803,7 @@ function renderChallenge(){
   const now = new Date(), today = localDate(now), n = dayOfYear(now), year = now.getFullYear(), total = dayOfYear(new Date(year, 11, 31));
   const rows = store.challenge_days.filter(x => x.date.startsWith(year + "-") && x.date <= today), done = new Set(rows.map(x => x.date));
   const streak = challengeStreak(done), missing = n - done.size - (done.has(today) ? 0 : 1);
-  area.innerHTML = `<div class="card hero"><small>Day ${n} of ${total}</small><strong class="roman">${roman(n)}</strong><small>${count(n, "push-up")} today</small><div class="progress"><span style="width:${n/total*100}%"></span></div>
+  area.innerHTML = `<div class="card hero"><small>Day ${n} of ${total}</small><strong>${n}</strong><small>push-up${n === 1 ? "" : "s"} today</small><div class="progress"><span style="width:${n/total*100}%"></span></div>
       <button class="full" data-date="${today}">${done.has(today) ? "Done today ✓" : "I did " + n + " ✓"}</button></div>
     <div class="metric-grid"><div class="metric"><small>Days completed</small><strong>${done.size}</strong></div><div class="metric"><small>Total push-ups</small><strong>${rows.reduce((a,x)=>a+x.reps,0).toLocaleString("en-US")}</strong></div>
       <div class="metric"><small>Day streak</small><strong>${streak}</strong></div><div class="metric"><small>Days left</small><strong>${total - done.size}</strong></div></div>
@@ -995,7 +988,7 @@ function beginBuild(o = {}){
   keepActive(); showPage("log"); renderLive();
 }
 const buildRow = x => `<div class="build-row"><div class="ex-row"><input data-f="name" maxlength="80" placeholder="Exercise" aria-label="Exercise" value="${text(x.name)}"><input data-f="amount" dir="ltr" style="text-align:center" maxlength="40" placeholder="3×10" aria-label="Target" value="${text(x.amount)}"><button class="secondary" data-do="remove" aria-label="Remove exercise">✕</button></div><select data-f="unit" aria-label="What to count"><option value="reps">Count reps</option><option value="sec"${x.unit==="sec"?" selected":""}>Count seconds</option></select></div>`;
-const setRow = (x, t, j) => `<div class="set-row" data-set="${j}"><b class="roman" aria-label="Set ${j+1}">${roman(j+1)}</b><div><label>${x.unit==="sec"?"Seconds":"Reps"}</label><input data-f="reps" type="number" inputmode="numeric" min="0" aria-label="${x.unit==="sec"?"Seconds":"Reps"}" value="${text(t.reps)}"></div><div><label>Weight (kg)</label><input data-f="weight" type="number" inputmode="decimal" min="0" step="0.5" placeholder="None" aria-label="Weight" value="${text(t.weight)}"></div><button class="secondary" data-do="remove-set" aria-label="Remove set">✕</button></div>`;
+const setRow = (x, t, j) => `<div class="set-row" data-set="${j}"><b aria-label="Set ${j+1}">${j+1}</b><div><label>${x.unit==="sec"?"Seconds":"Reps"}</label><input data-f="reps" type="number" inputmode="numeric" min="0" aria-label="${x.unit==="sec"?"Seconds":"Reps"}" value="${text(t.reps)}"></div><div><label>Weight (kg)</label><input data-f="weight" type="number" inputmode="decimal" min="0" step="0.5" placeholder="None" aria-label="Weight" value="${text(t.weight)}"></div><button class="secondary" data-do="remove-set" aria-label="Remove set">✕</button></div>`;
 function renderLive(){
   const area = $("liveArea");
   if(!active){
@@ -1185,7 +1178,7 @@ function render() {
 
   const km = workouts.reduce((sum,w)=>sum+(Number(w.km)||0),0);
 
-  $("total").textContent = roman(workouts.length); $("totalLabel").textContent = count(workouts.length, "workout") + " completed";
+  $("total").textContent = workouts.length; $("totalLabel").textContent = workouts.length === 1 ? "workout completed" : "workouts completed";
 
   $("distance").textContent = km.toFixed(1);
 
